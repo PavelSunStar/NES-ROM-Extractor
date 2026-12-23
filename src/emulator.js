@@ -53,30 +53,37 @@ window.Emulator = (() => {
     } catch { return null; }
   }
 
-  // --- Звук: кольцевой буфер + WebAudio ---
-  const AUDIO_SIZE = 16384;
-  const audioL = new Float32Array(AUDIO_SIZE), audioR = new Float32Array(AUDIO_SIZE);
-  let audioWrite = 0, audioRead = 0, audioCtx = null;
+  // --- Звук: как в VGA-NES-Studio (nes-preview.mjs) ---
+  // Сэмплы копятся за кадр и планируются кусочками BufferSource.
+  let audioCtx = null, gain = null, nextAudio = 0;
+  let leftBuf = [], rightBuf = [];
   function onAudioSample(left, right) {
-    audioL[audioWrite] = left; audioR[audioWrite] = right;
-    audioWrite = (audioWrite + 1) % AUDIO_SIZE;
+    if (running) { leftBuf.push(left); rightBuf.push(right); }
+  }
+  function flushAudio() {
+    if (!audioCtx || audioCtx.state !== "running" || !leftBuf.length) {
+      leftBuf = []; rightBuf = []; return;
+    }
+    const now = audioCtx.currentTime;
+    if (nextAudio - now > 0.18) { leftBuf = []; rightBuf = []; return; }
+    const buffer = audioCtx.createBuffer(2, leftBuf.length, nes.opts.sampleRate || audioCtx.sampleRate);
+    buffer.copyToChannel(Float32Array.from(leftBuf), 0);
+    buffer.copyToChannel(Float32Array.from(rightBuf), 1);
+    const node = audioCtx.createBufferSource();
+    node.buffer = buffer; node.connect(gain);
+    nextAudio = Math.max(nextAudio, now + 0.035);
+    node.start(nextAudio); nextAudio += buffer.duration;
+    leftBuf = []; rightBuf = [];
   }
   function ensureAudio() {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return 48000;
     if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const node = audioCtx.createScriptProcessor(4096, 0, 2);
-      node.onaudioprocess = (e) => {
-        const l = e.outputBuffer.getChannelData(0), r = e.outputBuffer.getChannelData(1);
-        for (let i = 0; i < l.length; i++) {
-          if (audioRead !== audioWrite) {
-            l[i] = audioL[audioRead]; r[i] = audioR[audioRead];
-            audioRead = (audioRead + 1) % AUDIO_SIZE;
-          } else { l[i] = 0; r[i] = 0; }
-        }
-      };
-      node.connect(audioCtx.destination);
+      audioCtx = new C();
+      gain = audioCtx.createGain(); gain.gain.value = 0.65;
+      gain.connect(audioCtx.destination);
     }
-    if (audioCtx.state === "suspended") audioCtx.resume();
+    if (audioCtx.state !== "running") audioCtx.resume();
     return audioCtx.sampleRate;
   }
   // Браузер разрешает звук только после жеста пользователя
@@ -92,7 +99,7 @@ window.Emulator = (() => {
     let last = 0;
     const loop = (t) => {
       if (!running) return;
-      if (t - last >= 1000 / 60) { nes.frame(); last = t; }
+      if (t - last >= 1000 / 60) { nes.frame(); flushAudio(); last = t; }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -129,7 +136,7 @@ window.Emulator = (() => {
         let last = 0;
         const loop = (t) => {
           if (!running) return;
-          if (t - last >= 1000 / 60) { nes.frame(); last = t; }
+          if (t - last >= 1000 / 60) { nes.frame(); flushAudio(); last = t; }
           raf = requestAnimationFrame(loop);
         };
         raf = requestAnimationFrame(loop);
