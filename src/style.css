@@ -59,3 +59,9 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"S
 .chr-panel { margin-top: 0; }
 .chr-tables canvas { width: min(384px, 100%); height: auto; }
 @media (max-width: 980px) { .two-windows { grid-template-columns: 1fr; } }
+
+/* Компактный экран, чтобы оба окна влезали без прокрутки вниз */
+.two-windows { grid-template-columns: 1fr 1fr; }
+.screen-wrap { display: flex; justify-content: center; background: #000; border-radius: 8px; }
+.screen-wrap canvas { width: auto; height: min(62vh, 560px); max-width: 100%; image-rendering: pixelated; }
+.chr-tables canvas { width: min(320px, 100%); }
