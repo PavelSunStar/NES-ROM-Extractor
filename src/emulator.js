@@ -90,19 +90,36 @@ window.Emulator = (() => {
   window.addEventListener("pointerdown", ensureAudio);
   window.addEventListener("keydown", ensureAudio);
 
+  // Цикл с аккумулятором: ровно 60.098 кадра/сек, без рывков от джиттера rAF
+  const STEP = 1000 / 60.098;
+  let previous = 0, accumulator = 0;
+  function loop(t) {
+    if (!running) return;
+    if (!previous) previous = t;
+    accumulator += Math.min(t - previous, 100);
+    previous = t;
+    let frames = 0;
+    while (accumulator >= STEP && frames < 3) {
+      nes.frame();
+      accumulator -= STEP;
+      frames++;
+    }
+    if (frames === 3) accumulator = 0;
+    if (frames) flushAudio();
+    raf = requestAnimationFrame(loop);
+  }
+  function run() {
+    previous = 0; accumulator = 0;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
   function start(name, buf) {
     nes = new jsnes.NES({ onFrame, onAudioSample, sampleRate: ensureAudio() });
     nes.loadROM(toBinaryString(buf));
     loadedName = name;
     running = true;
-    cancelAnimationFrame(raf);
-    let last = 0;
-    const loop = (t) => {
-      if (!running) return;
-      if (t - last >= 1000 / 60) { nes.frame(); flushAudio(); last = t; }
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
+    run();
   }
 
   const KEYS = {
@@ -132,15 +149,7 @@ window.Emulator = (() => {
     toggle() {
       if (!nes) return false;
       running = !running;
-      if (running) {
-        let last = 0;
-        const loop = (t) => {
-          if (!running) return;
-          if (t - last >= 1000 / 60) { nes.frame(); flushAudio(); last = t; }
-          raf = requestAnimationFrame(loop);
-        };
-        raf = requestAnimationFrame(loop);
-      }
+      if (running) run();
       return running;
     },
     get loadedName() { return loadedName; },
