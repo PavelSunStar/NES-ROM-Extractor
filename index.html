@@ -53,6 +53,24 @@
       <span class="mono dim" id="inputLabel">ввод: NONE</span>
     </div>
     <div class="timeline" id="timeline" title="События сеанса"></div>
+    <div class="chr-panel" id="chrPanel" hidden>
+      <div class="chr-head">
+        <strong>Графика CHR</strong>
+        <span class="dim" id="chrInfo">—</span>
+        <label>Палитра
+          <select id="chrPalette">
+            <option value="gray">серая</option>
+            <option value="mario">Mario (фон)</option>
+            <option value="sprite">Mario (спрайт)</option>
+          </select>
+        </label>
+        <span class="mono dim" id="chrTileInfo">клик по тайлу — подробности</span>
+      </div>
+      <div class="chr-tables">
+        <figure><canvas id="chrTable0" width="128" height="128"></canvas><figcaption>Pattern table 0 · $0000</figcaption></figure>
+        <figure><canvas id="chrTable1" width="128" height="128"></canvas><figcaption>Pattern table 1 · $1000</figcaption></figure>
+      </div>
+    </div>
   </section>
 
   <aside class="panel inspector">
@@ -69,5 +87,6 @@
 
 <script type="module" src="src/emulator.js"></script>
 <script src="src/app.js"></script>
+<script src="src/chr.js"></script>
 </body>
 </html>

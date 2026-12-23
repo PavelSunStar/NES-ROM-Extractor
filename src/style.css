@@ -41,3 +41,10 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"S
 .console{padding:9px 16px;background:var(--panel);border-top:1px solid var(--line);color:var(--dim);font-family:var(--mono);font-size:13px}
 .console .ok{color:var(--accent)}
 @media (max-width:980px){.layout{grid-template-columns:1fr}.panel{order:2}}
+
+.chr-panel { margin-top: 10px; background: #12181f; border: 1px solid #232c36; border-radius: 10px; padding: 12px; }
+.chr-head { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.chr-tables { display: flex; gap: 18px; flex-wrap: wrap; }
+.chr-tables figure { margin: 0; text-align: center; }
+.chr-tables canvas { width: 384px; height: 384px; image-rendering: pixelated; border: 1px solid #232c36; cursor: crosshair; }
+.chr-tables figcaption { color: #8a97a5; font-size: 12px; margin-top: 6px; }

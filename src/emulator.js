@@ -4,7 +4,7 @@ import Controller from "https://unpkg.com/jsnes@3.1.0/src/controller.js";
 // ROM не входит в репозиторий: пользователь открывает свой файл,
 // он сохраняется в IndexedDB этого браузера и подгружается по умолчанию.
 window.Emulator = (() => {
-  let nes = null, running = false, raf = null, loadedName = null;
+  let nes = null, running = false, raf = null, loadedName = null, romBytes = null;
   const canvas = document.getElementById("screen");
   const ctx = canvas.getContext("2d");
   const image = ctx.createImageData(256, 240);
@@ -111,6 +111,7 @@ window.Emulator = (() => {
     nes = new NES({ onFrame, onAudioSample, sampleRate: ensureAudio() });
     nes.loadROM(new Uint8Array(buf));
     loadedName = name;
+    romBytes = new Uint8Array(buf);
     running = true;
     run();
   }
@@ -146,6 +147,7 @@ window.Emulator = (() => {
       return running;
     },
     get loadedName() { return loadedName; },
+    get romBytes() { return romBytes; },
     get running() { return running; },
   };
 })();
