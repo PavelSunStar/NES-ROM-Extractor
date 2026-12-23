@@ -70,3 +70,13 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"S
 .sprite-card { text-align: center; background: #12181f; border: 1px solid #232c36; border-radius: 8px; padding: 8px; }
 .sprite-card canvas { image-rendering: pixelated; background: repeating-conic-gradient(#1a222c 0 25%, #12181f 0 50%) 0 0/12px 12px; }
 .sprite-card figcaption { color: #8a97a5; font-size: 11px; margin-top: 4px; }
+
+.sprite-stage { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.sprite-preview { text-align: center; background: #12181f; border: 1px solid #232c36; border-radius: 10px; padding: 12px 18px; margin: 0; }
+.sprite-preview canvas { image-rendering: pixelated; width: 96px; height: auto; background: repeating-conic-gradient(#1a222c 0 25%, #12181f 0 50%) 0 0/16px 16px; }
+.sprite-preview figcaption { color: #8a97a5; font-size: 12px; margin-top: 6px; }
+.sprites-library { max-height: 180px; overflow-y: auto; }
+.sprite-card { cursor: pointer; padding: 4px; }
+.sprite-card.selected { border-color: #e8b34b; }
+.sprite-card canvas { max-width: 40px; height: auto !important; }
+.sprite-card figcaption { display: none; }

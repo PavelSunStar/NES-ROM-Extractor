@@ -5,6 +5,27 @@
   const library = document.getElementById("spritesLibrary");
   const info = document.getElementById("spritesInfo");
   const seen = new Map(); // ключ раскладки -> карточка
+  const frames = []; // {canvas, label}
+  let current = -1, playing = null;
+
+  function showFrame(i) {
+    if (!frames.length) return;
+    current = (i + frames.length) % frames.length;
+    const f = frames[current];
+    const preview = document.getElementById("spritePreview");
+    preview.width = f.canvas.width; preview.height = f.canvas.height;
+    preview.getContext("2d").drawImage(f.canvas, 0, 0);
+    document.getElementById("spritePreviewInfo").textContent =
+      "кадр " + (current + 1) + " из " + frames.length + " · " + f.label;
+    library.querySelectorAll(".sprite-card").forEach((c, idx) =>
+      c.classList.toggle("selected", idx === current));
+  }
+  document.getElementById("prevSprite").addEventListener("click", () => showFrame(current - 1));
+  document.getElementById("nextSprite").addEventListener("click", () => showFrame(current + 1));
+  document.getElementById("playSprites").addEventListener("click", (e) => {
+    if (playing) { clearInterval(playing); playing = null; e.target.textContent = "▶ Анимация"; }
+    else { playing = setInterval(() => showFrame(current + 1), 180); e.target.textContent = "⏸ Стоп"; }
+  });
 
   function chrData() {
     const bytes = window.Emulator && Emulator.romBytes;
@@ -105,8 +126,12 @@
       const cap = document.createElement("figcaption");
       cap.textContent = w + "×" + h + " · кусочков: " + group.length + " · слоты " + Math.min(...group.map((g) => g.slot)) + "–" + Math.max(...group.map((g) => g.slot));
       card.append(canvas, cap);
+      const idx = frames.length;
+      card.addEventListener("click", () => showFrame(idx));
       library.append(card);
       seen.set(key, card);
+      frames.push({ canvas, label: cap.textContent });
+      showFrame(idx);
       added++;
     }
     info.textContent = "в библиотеке: " + seen.size + " метаспрайтов" +
@@ -115,7 +140,7 @@
 
   document.getElementById("captureSprites").addEventListener("click", capture);
   document.getElementById("clearSprites").addEventListener("click", () => {
-    seen.clear(); library.innerHTML = ""; info.textContent = "библиотека очищена";
+    seen.clear(); frames.length = 0; current = -1; library.innerHTML = ""; info.textContent = "библиотека очищена"; document.getElementById("spritePreviewInfo").textContent = "пока пусто";
   });
   setInterval(() => {
     if (document.getElementById("autoSprites").checked &&
