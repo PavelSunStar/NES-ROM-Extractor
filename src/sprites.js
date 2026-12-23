@@ -20,7 +20,7 @@
     for (let i = 0; i < 64; i++) {
       const y = snap.oam[i * 4], tile = snap.oam[i * 4 + 1];
       const attr = snap.oam[i * 4 + 2], x = snap.oam[i * 4 + 3];
-      if (y >= 240) continue; // спрятанный спрайт
+      if (y >= 232) continue; // спрятанный спрайт
       out.push({ slot: i, x, y: y + 1, tile, attr, h });
     }
     return out;
@@ -79,8 +79,10 @@
     if (!snap || !chr) return;
     let groups = groupSprites(visibleSprites(snap));
     if (document.getElementById("onlyMario").checked) {
-      // Mario всегда занимает первые слоты OAM
-      groups = groups.filter((g) => g.some((piece) => piece.slot === 0));
+      // Mario живёт в первых слотах OAM; берём самую большую группу оттуда
+      const early = groups.filter((g) => Math.min(...g.map((p) => p.slot)) < 12 && g.length > 1);
+      early.sort((a, b) => b.length - a.length);
+      groups = early.slice(0, 1);
     }
     let added = 0;
     for (const group of groups) {
