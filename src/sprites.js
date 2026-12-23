@@ -26,24 +26,22 @@
     return out;
   }
 
-  // Группировка: кусочки, касающиеся друг друга, — один метаспрайт
+  // Группировка: кусочки одного объекта идут подряд по слотам OAM
+  // и касаются краями. Чужие объекты рядом не склеиваем.
   function groupSprites(sprites) {
+    const sorted = [...sprites].sort((a, b) => a.slot - b.slot);
     const groups = [];
-    const used = new Set();
-    for (const s of sprites) {
-      if (used.has(s.slot)) continue;
-      const group = [s]; used.add(s.slot);
-      let grew = true;
-      while (grew) {
-        grew = false;
-        for (const o of sprites) {
-          if (used.has(o.slot)) continue;
-          const near = group.some((g) =>
-            Math.abs(g.x - o.x) <= 8 && Math.abs(g.y - o.y) <= Math.max(g.h, o.h));
-          if (near) { group.push(o); used.add(o.slot); grew = true; }
-        }
+    let current = null, lastSlot = -2;
+    for (const s of sorted) {
+      const near = current && current.some((g) =>
+        Math.abs(g.x - s.x) <= 8 && Math.abs(g.y - s.y) <= Math.max(g.h, s.h));
+      if (current && near && s.slot === lastSlot + 1) {
+        current.push(s);
+      } else {
+        current = [s];
+        groups.push(current);
       }
-      groups.push(group);
+      lastSlot = s.slot;
     }
     return groups;
   }
