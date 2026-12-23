@@ -22,6 +22,18 @@
   }
   document.getElementById("prevSprite").addEventListener("click", () => showFrame(current - 1));
   document.getElementById("nextSprite").addEventListener("click", () => showFrame(current + 1));
+  document.getElementById("deleteSprite").addEventListener("click", () => {
+    if (current < 0) return;
+    const [removed] = frames.splice(current, 1);
+    for (const [key, card] of seen) if (card.querySelector("canvas") === removed.canvas) seen.delete(key);
+    library.children[current].remove();
+    [...library.children].forEach((card, idx) => {
+      card.onclick = () => showFrame(idx);
+    });
+    info.textContent = "в библиотеке: " + frames.length + " метаспрайтов";
+    if (frames.length) showFrame(Math.min(current, frames.length - 1));
+    else document.getElementById("spritePreviewInfo").textContent = "пока пусто";
+  });
   document.getElementById("playSprites").addEventListener("click", (e) => {
     if (playing) { clearInterval(playing); playing = null; e.target.textContent = "▶ Анимация"; }
     else { playing = setInterval(() => showFrame(current + 1), 180); e.target.textContent = "⏸ Стоп"; }
