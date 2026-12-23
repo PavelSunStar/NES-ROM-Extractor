@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NES ROM Extractor — лаборатория</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">▦</span> NES ROM Extractor</div>
+  <nav class="pipeline" id="pipeline">
+    <button class="step active" data-step="rom">1 · ROM</button>
+    <button class="step" data-step="sessions">2 · Сеансы</button>
+    <button class="step" data-step="resources">3 · Ресурсы</button>
+    <button class="step" data-step="semantics">4 · Семантика</button>
+    <button class="step" data-step="clone">5 · Клон</button>
+    <button class="step" data-step="export">6 · Экспорт ESP32-S3</button>
+  </nav>
+  <div class="top-actions">
+    <label class="btn primary">Открыть ROM<input id="romFile" type="file" accept=".nes" hidden></label>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="panel tree">
+    <h2>Проект</h2>
+    <ul id="projectTree">
+      <li class="dim">ROM не загружена</li>
+    </ul>
+    <h2>Сеансы</h2>
+    <ul>
+      <li>▶ старт и бег до врага <span class="tag">300 кадров</span></li>
+      <li>○ сравнение с NONE <span class="tag">контроль</span></li>
+    </ul>
+    <h2>Гипотезы</h2>
+    <ul>
+      <li><span class="dot ok"></span> player.x ← RAM $0086</li>
+      <li><span class="dot warn"></span> score ← RAM $07DD…</li>
+      <li><span class="dot unknown"></span> камера ← scroll PPU</li>
+    </ul>
+  </aside>
+
+  <section class="stage">
+    <div class="screen-wrap" id="dropZone">
+      <canvas id="screen" width="256" height="240"></canvas>
+      <div class="drop-hint" id="dropHint">Перетащи сюда .nes файл<br><small>ROM остаётся на твоём компьютере</small></div>
+    </div>
+    <div class="transport">
+      <button id="playBtn" class="btn">▶</button>
+      <input id="frameSlider" type="range" min="0" max="300" value="0">
+      <span class="mono" id="frameLabel">кадр 0 / 300</span>
+      <span class="mono dim" id="inputLabel">ввод: NONE</span>
+    </div>
+    <div class="timeline" id="timeline" title="События сеанса"></div>
+  </section>
+
+  <aside class="panel inspector">
+    <h2>Инспектор</h2>
+    <div id="romInfo" class="kv dim">Загрузи ROM, чтобы увидеть метаданные.</div>
+    <h2>Выбранное событие</h2>
+    <div id="eventInfo" class="kv">Двигай ползунок кадров — здесь появятся доказательства: ввод, RAM, OAM, камера, звук.</div>
+  </aside>
+</main>
+
+<footer class="console" id="console">
+  <span class="ok">● готово</span> Дизайн-макет: загрузка ROM уже настоящая, сеансы пока демонстрационные.
+</footer>
+
+<script src="src/app.js"></script>
+</body>
+</html>

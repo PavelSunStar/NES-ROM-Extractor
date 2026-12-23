@@ -1,0 +1,5 @@
+# ROM files and extracted copyrighted material never enter the repository
+*.nes
+*.nsf
+roms/
+exports/
