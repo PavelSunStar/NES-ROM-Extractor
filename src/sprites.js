@@ -63,8 +63,10 @@
           const bit = 7 - x;
           const v = ((p0 >> bit) & 1) | (((p1 >> bit) & 1) << 1);
           if (!v) continue;
-          const color = snap.palColors[palBase + v];
-          ctx.fillStyle = "#" + (color & 0xFFFFFF).toString(16).padStart(6, "0");
+          const c = snap.palColors[palBase + v];
+          // palColors хранит цвет как BGR — меняем красный и синий местами
+          const rgb = ((c & 0xFF) << 16) | (c & 0xFF00) | ((c >> 16) & 0xFF);
+          ctx.fillStyle = "#" + rgb.toString(16).padStart(6, "0");
           const dx = ox + (flipX ? 7 - x : x);
           const dy = oy + t.dy + (flipY ? (piece.h - 1 - (t.dy + y)) : y) - (flipY ? t.dy : 0);
           ctx.fillRect(dx, flipY ? oy + (piece.h - 1 - (t.dy + y)) : dy, 1, 1);
