@@ -77,7 +77,11 @@
     const snap = window.Emulator && Emulator.snapshotSprites();
     const chr = chrData();
     if (!snap || !chr) return;
-    const groups = groupSprites(visibleSprites(snap));
+    let groups = groupSprites(visibleSprites(snap));
+    if (document.getElementById("onlyMario").checked) {
+      // Mario всегда занимает первые слоты OAM
+      groups = groups.filter((g) => g.some((piece) => piece.slot === 0));
+    }
     let added = 0;
     for (const group of groups) {
       const minX = Math.min(...group.map((g) => g.x));

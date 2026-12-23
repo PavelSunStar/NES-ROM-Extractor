@@ -76,6 +76,7 @@
         <span class="dim" id="spritesInfo">метаспрайты из OAM живой игры</span>
         <button class="btn" id="captureSprites">Собрать сейчас</button>
         <label><input type="checkbox" id="autoSprites" checked> собирать автоматически</label>
+        <label><input type="checkbox" id="onlyMario"> только Mario</label>
         <button class="btn" id="clearSprites">Очистить</button>
       </div>
       <div class="sprites-library" id="spritesLibrary"></div>
@@ -115,7 +116,7 @@
 <script type="module" src="src/emulator.js?v=5"></script>
 <script src="src/app.js?v=3"></script>
 <script src="src/chr.js?v=3"></script>
-<script src="src/sprites.js?v=3"></script>
+<script src="src/sprites.js?v=4"></script>
 <script>
   // Вкладки окна инструментов
   document.querySelectorAll("#toolsTabs .tab").forEach((btn) => {
