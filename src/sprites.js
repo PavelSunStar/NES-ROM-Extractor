@@ -101,7 +101,7 @@
     let groups = groupSprites(visibleSprites(snap));
     if (document.getElementById("onlyMario").checked) {
       // Mario живёт в первых слотах OAM; берём самую большую группу оттуда
-      const early = groups.filter((g) => Math.min(...g.map((p) => p.slot)) < 12 && g.length > 1);
+      const early = groups.filter((g) => Math.min(...g.map((p) => p.slot)) === 1 && g.length > 1);
       early.sort((a, b) => b.length - a.length);
       groups = early.slice(0, 1);
     }
