@@ -53,8 +53,38 @@ window.Emulator = (() => {
     } catch { return null; }
   }
 
+  // --- Звук: кольцевой буфер + WebAudio ---
+  const AUDIO_SIZE = 16384;
+  const audioL = new Float32Array(AUDIO_SIZE), audioR = new Float32Array(AUDIO_SIZE);
+  let audioWrite = 0, audioRead = 0, audioCtx = null;
+  function onAudioSample(left, right) {
+    audioL[audioWrite] = left; audioR[audioWrite] = right;
+    audioWrite = (audioWrite + 1) % AUDIO_SIZE;
+  }
+  function ensureAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const node = audioCtx.createScriptProcessor(4096, 0, 2);
+      node.onaudioprocess = (e) => {
+        const l = e.outputBuffer.getChannelData(0), r = e.outputBuffer.getChannelData(1);
+        for (let i = 0; i < l.length; i++) {
+          if (audioRead !== audioWrite) {
+            l[i] = audioL[audioRead]; r[i] = audioR[audioRead];
+            audioRead = (audioRead + 1) % AUDIO_SIZE;
+          } else { l[i] = 0; r[i] = 0; }
+        }
+      };
+      node.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx.sampleRate;
+  }
+  // Браузер разрешает звук только после жеста пользователя
+  window.addEventListener("pointerdown", ensureAudio);
+  window.addEventListener("keydown", ensureAudio);
+
   function start(name, buf) {
-    nes = new jsnes.NES({ onFrame, onAudioSample: () => {} });
+    nes = new jsnes.NES({ onFrame, onAudioSample, sampleRate: ensureAudio() });
     nes.loadROM(toBinaryString(buf));
     loadedName = name;
     running = true;
