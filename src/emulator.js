@@ -122,13 +122,24 @@ window.Emulator = (() => {
     KeyZ: "BUTTON_B", KeyX: "BUTTON_A",
     Enter: "BUTTON_START", ShiftRight: "BUTTON_SELECT", ShiftLeft: "BUTTON_SELECT",
   };
+  const pressed = new Set();
+  function releaseAll() {
+    if (!nes) return;
+    for (const code of pressed) nes.buttonUp(1, Controller[KEYS[code]]);
+    pressed.clear();
+  }
   for (const [type, method] of [["keydown", "buttonDown"], ["keyup", "buttonUp"]]) {
     window.addEventListener(type, (e) => {
+      if (e.code === "Escape") { releaseAll(); return; }
       if (!nes || !KEYS[e.code]) return;
       e.preventDefault();
+      if (type === "keydown") pressed.add(e.code); else pressed.delete(e.code);
       nes[method](1, Controller[KEYS[e.code]]);
     });
   }
+  // Если окно потеряло фокус, keyup может не прийти — отпускаем всё сами
+  window.addEventListener("blur", releaseAll);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
 
   return {
     async load(name, buf) {
