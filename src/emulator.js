@@ -1,5 +1,6 @@
-"use strict";
-// Эмулятор NES на JSNES (MIT, https://github.com/bfirsh/jsnes).
+import NES from "https://unpkg.com/jsnes@3.1.0/src/nes.js";
+import Controller from "https://unpkg.com/jsnes@3.1.0/src/controller.js";
+// Эмулятор NES на JSNES 3.1.0 (Apache-2.0, https://github.com/bfirsh/jsnes) — та же версия, что в VGA-NES-Studio.
 // ROM не входит в репозиторий: пользователь открывает свой файл,
 // он сохраняется в IndexedDB этого браузера и подгружается по умолчанию.
 window.Emulator = (() => {
@@ -16,14 +17,6 @@ window.Emulator = (() => {
     ctx.putImageData(image, 0, 0);
   }
 
-  function toBinaryString(buf) {
-    const bytes = new Uint8Array(buf);
-    let out = "";
-    for (let i = 0; i < bytes.length; i += 0x8000) {
-      out += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    }
-    return out;
-  }
 
   // --- IndexedDB: ROM по умолчанию на этом компьютере ---
   function idb() {
@@ -115,8 +108,8 @@ window.Emulator = (() => {
   }
 
   function start(name, buf) {
-    nes = new jsnes.NES({ onFrame, onAudioSample, sampleRate: ensureAudio() });
-    nes.loadROM(toBinaryString(buf));
+    nes = new NES({ onFrame, onAudioSample, sampleRate: ensureAudio() });
+    nes.loadROM(new Uint8Array(buf));
     loadedName = name;
     running = true;
     run();
@@ -132,7 +125,7 @@ window.Emulator = (() => {
     window.addEventListener(type, (e) => {
       if (!nes || !KEYS[e.code]) return;
       e.preventDefault();
-      nes[method](1, jsnes.Controller[KEYS[e.code]]);
+      nes[method](1, Controller[KEYS[e.code]]);
     });
   }
 
@@ -156,3 +149,15 @@ window.Emulator = (() => {
     get running() { return running; },
   };
 })();
+
+// ROM по умолчанию запускается сама при открытии страницы
+window.Emulator.restoreDefault().then((name) => {
+  if (!name) return;
+  const hint = document.getElementById("dropHint");
+  if (hint) hint.style.display = "none";
+  document.getElementById("playBtn").textContent = "⏸";
+  document.getElementById("projectTree").innerHTML =
+    "<li>▦ " + name + "</li><li class='dim'>ROM по умолчанию из этого браузера</li>";
+  const logEl = document.getElementById("consoleLog");
+  if (logEl) logEl.innerHTML += "<div>Запущена ROM по умолчанию: " + name + "</div>";
+});
