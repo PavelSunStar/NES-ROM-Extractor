@@ -58,6 +58,10 @@ $("frameSlider").addEventListener("input", (e) => showFrame(+e.target.value));
 
 let playing = false, timer = null;
 $("playBtn").addEventListener("click", () => {
+  if (window.Emulator && Emulator.loadedName) {
+    $("playBtn").textContent = Emulator.toggle() ? "⏸" : "▶";
+    return;
+  }
   playing = !playing;
   $("playBtn").textContent = playing ? "⏸" : "▶";
   clearInterval(timer);
@@ -114,6 +118,23 @@ async function loadRom(file) {
     "<li>▦ " + file.name + "</li>" +
     "<li class='dim'>mapper " + mapper + " · PRG " + prg + " КБ · CHR " + chr + " КБ</li>";
   log("ROM загружена локально. SHA-256 зафиксирован, файл никуда не отправлялся.");
+  if (window.Emulator) {
+    await Emulator.load(file.name, buf);
+    $("playBtn").textContent = "⏸";
+    log("Эмулятор запущен: " + file.name + ". ROM сохранена в этом браузере и будет запускаться по умолчанию.");
+  }
+}
+
+// ROM по умолчанию: восстанавливаем сохранённую в этом браузере
+if (window.Emulator) {
+  Emulator.restoreDefault().then((name) => {
+    if (name) {
+      $("dropHint").style.display = "none";
+      $("playBtn").textContent = "⏸";
+      $("projectTree").innerHTML = "<li>▦ " + name + "</li><li class='dim'>ROM по умолчанию из этого браузера</li>";
+      log("Запущена ROM по умолчанию: " + name);
+    }
+  });
 }
 
 $("romFile").addEventListener("change", (e) => {
