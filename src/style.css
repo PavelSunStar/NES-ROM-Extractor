@@ -65,3 +65,8 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"S
 .screen-wrap { display: flex; justify-content: center; background: #000; border-radius: 8px; }
 .screen-wrap canvas { width: auto; height: min(62vh, 560px); max-width: 100%; image-rendering: pixelated; }
 .chr-tables canvas { width: min(320px, 100%); }
+
+.sprites-library { display: flex; flex-wrap: wrap; gap: 14px; }
+.sprite-card { text-align: center; background: #12181f; border: 1px solid #232c36; border-radius: 8px; padding: 8px; }
+.sprite-card canvas { image-rendering: pixelated; background: repeating-conic-gradient(#1a222c 0 25%, #12181f 0 50%) 0 0/12px 12px; }
+.sprite-card figcaption { color: #8a97a5; font-size: 11px; margin-top: 4px; }

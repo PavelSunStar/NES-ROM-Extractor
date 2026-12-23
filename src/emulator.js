@@ -148,6 +148,15 @@ window.Emulator = (() => {
     },
     get loadedName() { return loadedName; },
     get romBytes() { return romBytes; },
+    snapshotSprites() {
+      if (!nes) return null;
+      return {
+        oam: Uint8Array.from(nes.ppu.spriteMem),
+        palColors: Uint32Array.from(nes.ppu.palColors),
+        spriteSize: nes.ppu.f_spriteSize,
+        spPatternTable: nes.ppu.f_spPatternTable,
+      };
+    },
     get running() { return running; },
   };
 })();

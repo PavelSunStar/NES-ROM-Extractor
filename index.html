@@ -69,6 +69,17 @@
       </div>
     </div>
 
+    <div class="tab-page" id="tab-sprites" hidden>
+      <div class="chr-head">
+        <strong>Собранные спрайты</strong>
+        <span class="dim" id="spritesInfo">метаспрайты из OAM живой игры</span>
+        <button class="btn" id="captureSprites">Собрать сейчас</button>
+        <label><input type="checkbox" id="autoSprites" checked> собирать автоматически</label>
+        <button class="btn" id="clearSprites">Очистить</button>
+      </div>
+      <div class="sprites-library" id="spritesLibrary"></div>
+    </div>
+
     <div class="tab-page" id="tab-project" hidden>
       <h2>Проект</h2>
       <ul id="projectTree">
@@ -100,9 +111,10 @@
   <span class="ok">● готово</span> Управление: стрелки — движение, Z — B, X — A, Enter — START, Shift — SELECT. ROM запоминается в этом браузере и запускается по умолчанию.
 </footer>
 
-<script type="module" src="src/emulator.js?v=3"></script>
+<script type="module" src="src/emulator.js?v=4"></script>
 <script src="src/app.js?v=3"></script>
 <script src="src/chr.js?v=3"></script>
+<script src="src/sprites.js?v=1"></script>
 <script>
   // Вкладки окна инструментов
   document.querySelectorAll("#toolsTabs .tab").forEach((btn) => {
