@@ -101,7 +101,7 @@
       const card = document.createElement("figure");
       card.className = "sprite-card";
       const cap = document.createElement("figcaption");
-      cap.textContent = w + "×" + h + " · кусочков: " + group.length;
+      cap.textContent = w + "×" + h + " · кусочков: " + group.length + " · слоты " + Math.min(...group.map((g) => g.slot)) + "–" + Math.max(...group.map((g) => g.slot));
       card.append(canvas, cap);
       library.append(card);
       seen.set(key, card);
