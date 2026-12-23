@@ -48,3 +48,14 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"S
 .chr-tables figure { margin: 0; text-align: center; }
 .chr-tables canvas { width: 384px; height: 384px; image-rendering: pixelated; border: 1px solid #232c36; cursor: crosshair; }
 .chr-tables figcaption { color: #8a97a5; font-size: 12px; margin-top: 6px; }
+
+/* Два окна: эмулятор слева, инструменты справа */
+.two-windows { display: grid; grid-template-columns: minmax(420px, 1fr) minmax(420px, 1.2fr); gap: 12px; padding: 12px; align-items: start; }
+.window { background: #0d1218; border: 1px solid #232c36; border-radius: 12px; padding: 12px; min-width: 0; }
+.window-title { font-weight: 600; margin-bottom: 10px; color: #dbe4ee; }
+.tools-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.tools-tabs .tab { background: #161e27; color: #a8b3bf; border: 1px solid #232c36; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.tools-tabs .tab.active { background: #1d5c3a; color: #fff; border-color: #2a7a4e; }
+.chr-panel { margin-top: 0; }
+.chr-tables canvas { width: min(384px, 100%); height: auto; }
+@media (max-width: 980px) { .two-windows { grid-template-columns: 1fr; } }

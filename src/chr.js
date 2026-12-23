@@ -83,12 +83,11 @@
   });
   paletteSel.addEventListener("change", render);
 
-  // Панель открывается на этапе «3 · Ресурсы»
-  document.querySelectorAll("#pipeline .step").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const show = btn.dataset.step === "resources";
-      panel.hidden = !show;
-      if (show) render();
-    });
-  });
+  // CHR рисуется сразу, как только ROM доступна (в т.ч. восстановленная по умолчанию)
+  let renderedFor = null;
+  setInterval(() => {
+    const name = window.Emulator && Emulator.loadedName;
+    if (name && name !== renderedFor) { renderedFor = name; render(); }
+  }, 400);
+  render();
 })();
