@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#11161e">
   <title>NES ROM Extractor — лаборатория</title>
-  <link rel="stylesheet" href="src/style.css?v=32">
+  <link rel="stylesheet" href="src/style.css?v=34">
 </head>
 <body>
 <header class="topbar">
@@ -21,11 +21,19 @@
   <input id="romFile" type="file" accept=".nes" hidden>
 </header>
 
-<main class="workspace">
+<main class="workspace" id="workspace" data-emulator-size="large">
   <aside class="emulator-window window" aria-label="Эмулятор">
     <div class="panel-heading">
       <div><h1>Эмулятор</h1><p class="dim">Исходная программа</p></div>
       <span class="state-chip" id="runStatus">Ожидание</span>
+    </div>
+    <div class="screen-size" role="group" aria-label="Размер экрана эмулятора">
+      <span class="dim">Размер</span>
+      <div class="size-options">
+        <button type="button" class="size-option" data-screen-size="compact" aria-pressed="false">Компактный</button>
+        <button type="button" class="size-option" data-screen-size="large" aria-pressed="true">Большой</button>
+        <button type="button" class="size-option" data-screen-size="max" aria-pressed="false">Макс.</button>
+      </div>
     </div>
     <div class="screen-wrap" id="dropZone">
       <canvas id="screen" tabindex="0" width="256" height="240" aria-label="Экран NES"></canvas>
@@ -181,7 +189,7 @@
   </section>
 </main>
 <footer class="console" id="console" aria-live="polite"><span>Подключение эмулятора…</span></footer>
-<script defer src="src/app.js?v=33"></script>
+<script defer src="src/app.js?v=34"></script>
 <script defer src="src/chr.js?v=32"></script>
 <script defer src="src/sprites.js?v=32"></script>
 <script defer src="src/tilemap.js?v=32"></script>

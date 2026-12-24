@@ -35,7 +35,7 @@ h4 { font-size: 13px; font-weight: 650 }
 .btn.primary:not(:disabled):hover { background: #a4f0dc; border-color: #a4f0dc }
 .btn.subtle { background: transparent; color: var(--dim) }
 .btn.danger { color: var(--danger); background: transparent }
-.workspace { display: grid; grid-template-columns: minmax(290px, .75fr) minmax(0, 1.45fr); gap: 16px; width: 100%; max-width: 1760px; margin: 0 auto; padding: clamp(12px, 2vw, 25px); align-items: start; flex: 1; min-width: 0 }
+.workspace { display: grid; grid-template-columns: minmax(290px, .95fr) minmax(0, 1.2fr); gap: 16px; width: 100%; max-width: 2400px; margin: 0 auto; padding: clamp(12px, 2vw, 25px); align-items: start; flex: 1; min-width: 0 }
 .window { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; min-width: 0; overflow: hidden; box-shadow: 0 6px 25px #00000014 }
 .emulator-window { position: sticky; top: 14px; padding: clamp(12px, 1.5vw, 20px) }
 .panel-heading, .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
@@ -43,6 +43,15 @@ h4 { font-size: 13px; font-weight: 650 }
 .panel-heading .dim, .section-head .dim { margin-top: 3px }
 .state-chip, .count { background: var(--raised); border-radius: 5px; padding: 4px 8px; font-size: 11px; color: var(--dim); border: 1px solid var(--line) }
 .state-chip.running { color: var(--accent); background: var(--accent-dark); border-color: #32665b }
+/* Presentation-only sizing: the emulator canvas remains 256 × 240 pixels. */
+.workspace { --game-screen-limit: 54vh; --emulator-share: 47%; --mobile-game-width: 520px }
+.workspace[data-emulator-size="compact"] { --game-screen-limit: 35vh; --emulator-share: 40%; --mobile-game-width: 300px }
+.workspace[data-emulator-size="max"] { --game-screen-limit: 68vh; --emulator-share: 55%; --mobile-game-width: 720px }
+.screen-size { display: flex; align-items: center; justify-content: space-between; gap: 7px; margin-bottom: 10px; flex-wrap: wrap }
+.size-options { display: flex; gap: 3px; align-items: center; padding: 3px; background: #0e151d; border: 1px solid var(--line); border-radius: 7px; flex-wrap: wrap }
+.size-option { color: var(--dim); background: transparent; border: 1px solid transparent; border-radius: 5px; font-size: 11px; font-weight: 650; min-height: 28px; padding: 4px 9px; white-space: nowrap }
+.size-option:hover { color: var(--text); background: var(--raised) }
+.size-option[aria-pressed="true"] { color: var(--accent); background: var(--accent-dark); border-color: #32665b }
 .screen-wrap { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 256/240; background: #070a0e; border: 1px solid #30404e; border-radius: 9px; overflow: hidden }
 .screen-wrap.drag { border: 2px dashed var(--accent) }
 #screen { display: block; width: 100%; height: auto; aspect-ratio: 256/240; image-rendering: pixelated }
@@ -131,10 +140,16 @@ figcaption { font-size: 11px; color: var(--dim); margin-top: 8px; text-align: ce
 .console { position: sticky; bottom: 0; z-index: 3; padding: 11px clamp(14px, 2.5vw, 36px); border-top: 1px solid var(--line); color: var(--dim); background: #101721; font-size: 12px; overflow-wrap: anywhere }
 .console[data-level="error"] { color: var(--danger) }.console[data-level="ok"] { color: var(--accent) }
 @media (min-width: 900px) {
-  .screen-wrap { max-height: 35vh; aspect-ratio: 256/240; min-height: 160px }
-  #screen { width: 100%; height: 100%; max-height: 35vh; object-fit: contain; aspect-ratio: auto }
+  .workspace { grid-template-columns: minmax(290px, min(var(--emulator-share), calc(var(--game-screen-limit) * 1.066667 + 42px))) minmax(0, 1fr) }
+  .screen-wrap { max-height: var(--game-screen-limit); aspect-ratio: 256/240; min-height: 160px }
+  #screen { width: 100%; height: 100%; max-height: var(--game-screen-limit); object-fit: contain; aspect-ratio: auto }
   .controller { grid-template-columns: 1fr 1fr; padding: 8px 0 5px }
   .controls { margin-top: 10px; padding-top: 8px }
+}
+@media (min-width: 1200px) and (min-height: 720px) {
+  .workspace:not([data-emulator-size="compact"]) .controller { grid-template-columns: auto 1fr auto }
+  .workspace:not([data-emulator-size="compact"]) .start-pad { grid-column: 2; grid-row: 1 }
+  .workspace:not([data-emulator-size="compact"]) .action-pad { grid-column: 3; grid-row: 1 }
 }
 @media (min-width: 900px) and (max-height: 720px) {
   .emulator-window { position: static }
@@ -142,7 +157,7 @@ figcaption { font-size: 11px; color: var(--dim); margin-top: 8px; text-align: ce
 @media (max-width: 899px) {
   .workspace { grid-template-columns: 1fr; max-width: 780px }
   .emulator-window { position: static }
-  .screen-wrap { max-width: 420px; margin: 0 auto }
+  .screen-wrap { max-width: var(--mobile-game-width); margin: 0 auto }
   .controller { max-width: 460px; margin: auto }
   .topbar { flex-wrap: wrap; gap: 10px }
   .rom-summary { flex: 1; justify-content: flex-end }

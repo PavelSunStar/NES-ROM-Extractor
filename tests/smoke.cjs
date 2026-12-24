@@ -57,6 +57,20 @@ function testRom() {
     let frame = await page.evaluate(() => Emulator.frameNumber);
     await page.locator('#stepBtn').click();
     assert.equal(await page.evaluate(() => Emulator.frameNumber),frame+1);
+    // The size control must enlarge the rendered game without resetting it.
+    assert.equal(await page.locator('#workspace').getAttribute('data-emulator-size'), 'large');
+    const large = await page.locator('#screen').boundingBox();
+    assert.ok(large.height > 400, 'Large game screen should use more desktop height');
+    await page.locator('[data-screen-size="compact"]').click();
+    const compact = await page.locator('#screen').boundingBox();
+    assert.ok(large.height > compact.height * 1.35);
+    await page.locator('[data-screen-size="max"]').click();
+    const maximum = await page.locator('#screen').boundingBox();
+    assert.ok(maximum.height > large.height);
+    assert.equal(await page.evaluate(() => Emulator.frameNumber),frame+1);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'screen');
+    await page.locator('[data-screen-size="large"]').click();
+    assert.equal(await page.locator('[data-screen-size="large"]').getAttribute('aria-pressed'),'true');
     await page.locator('#screen').click(); await page.keyboard.down('ArrowRight');
     assert.match(await page.locator('#inputLabel').innerText(),/RIGHT/);
     await page.keyboard.up('ArrowRight'); assert.equal(await page.locator('#inputLabel').innerText(),'NONE');

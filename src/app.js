@@ -31,6 +31,23 @@
   function focusGame() {
     if (window.Emulator?.loadedName) $("screen").focus({ preventScroll: true });
   }
+  const screenSizeKey = "nes-extractor:screen-size";
+  const sizeButtons = [...document.querySelectorAll("[data-screen-size]")];
+  function setScreenSize(size, save = true) {
+    if (!["compact", "large", "max"].includes(size)) size = "large";
+    $("workspace").dataset.emulatorSize = size;
+    sizeButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.screenSize === size)));
+    if (save) {
+      try { localStorage.setItem(screenSizeKey, size); } catch {}
+    }
+  }
+  let savedScreenSize = "large";
+  try { savedScreenSize = localStorage.getItem(screenSizeKey) || "large"; } catch {}
+  setScreenSize(savedScreenSize, false);
+  sizeButtons.forEach(button => button.addEventListener("click", e => {
+    setScreenSize(button.dataset.screenSize);
+    if (e.detail > 0) focusGame();
+  }));
   $("toolsTabs").addEventListener("click", e => {
     const button = e.target.closest("[data-tab]");
     if (!button) return;
