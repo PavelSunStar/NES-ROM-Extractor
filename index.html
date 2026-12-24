@@ -106,7 +106,22 @@
         <label><input type="checkbox" id="tilemapAuto" checked> обновлять автоматически</label>
       </div>
       <canvas id="tilemapCanvas" width="512" height="240" class="tilemap-canvas"></canvas>
-      <p class="dim" id="tilemapClick">клик по тайлу — подробности</p>
+      <div class="chr-head">
+        <strong>Семантика тайлов</strong>
+        <label>клик по карте ставит класс:
+          <select id="semanticClass">
+            <option value="solid">твёрдый</option>
+            <option value="question">блок ?</option>
+            <option value="coin">монета</option>
+            <option value="pipe">труба</option>
+            <option value="hazard">опасность</option>
+            <option value="background">фон</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="semanticOverlay"> показать семантику на карте</label>
+        <span class="dim" id="semanticInfo"></span>
+      </div>
+      <p class="dim" id="tilemapClick">клик по тайлу — подробности и назначение класса</p>
       <div class="chr-head">
         <strong>Собранная карта уровня</strong>
         <span class="dim" id="stitchedInfo">беги вправо — карта достроится сама</span>
@@ -151,7 +166,7 @@
 <script src="src/app.js?v=3"></script>
 <script src="src/chr.js?v=3"></script>
 <script src="src/sprites.js?v=10"></script>
-<script src="src/tilemap.js?v=4"></script>
+<script src="src/tilemap.js?v=5"></script>
 <script>
   // Вкладки окна инструментов
   document.querySelectorAll("#toolsTabs .tab").forEach((btn) => {

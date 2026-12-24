@@ -33,7 +33,7 @@
     return [c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF];
   }
 
-  function drawTile(img, chr, snap, tile, pal, dx, dy) {
+  function drawTile(img, chr, snap, tile, pal, dx, dy, tint) {
     const off = snap.bgPatternTable * 4096 + tile * 16;
     const colors = [rgba(snap.palColors[0]), rgba(snap.palColors[pal * 4 + 1]),
       rgba(snap.palColors[pal * 4 + 2]), rgba(snap.palColors[pal * 4 + 3])];
@@ -43,7 +43,8 @@
       for (let x = 0; x < 8; x++) {
         const bit = 7 - x;
         const v = ((p0 >> bit) & 1) | (((p1 >> bit) & 1) << 1);
-        const [r, g, b] = colors[v];
+        let [r, g, b] = colors[v];
+        if (tint) { r = (r + tint[0]) >> 1; g = (g + tint[1]) >> 1; b = (b + tint[2]) >> 1; }
         img.data[idx] = r; img.data[idx + 1] = g; img.data[idx + 2] = b; img.data[idx + 3] = 255;
         idx += 4;
       }
@@ -129,13 +130,32 @@
         img.data[i * 4] = sr; img.data[i * 4 + 1] = sg; img.data[i * 4 + 2] = sb; img.data[i * 4 + 3] = 255;
       }
       for (let ty = firstRow; ty < 30; ty++) {
-        drawTile(img, chr, snap, data.tiles[ty], data.pals[ty], 0, ty * 8);
+        const overlay = document.getElementById("semanticOverlay").checked;
+        drawTile(img, chr, snap, data.tiles[ty], data.pals[ty], 0, ty * 8,
+          overlay ? SEM_COLORS[semantics[data.tiles[ty]]] : null);
       }
       ctx.putImageData(img, worldCol * 8, 0);
     }
     stitchedInfo.textContent = "собрано колонок: " + columns.size +
       " · ширина карты: " + (maxCol + 1) + " тайлов (" + ((maxCol + 1) * 8) + " px)";
   }
+
+  // --- Семантика: класс по номеру тайла, хранится в браузере ---
+  const SEM_COLORS = { solid: [232,179,75], question: [255,140,0], coin: [255,220,0],
+    pipe: [60,200,90], hazard: [230,60,60], background: [90,110,140] };
+  const SEM_NAMES = { solid: "твёрдый", question: "блок ?", coin: "монета",
+    pipe: "труба", hazard: "опасность", background: "фон" };
+  let semantics = {};
+  try { semantics = JSON.parse(localStorage.getItem("tile-semantics") || "{}"); } catch {}
+  function saveSemantics() {
+    localStorage.setItem("tile-semantics", JSON.stringify(semantics));
+    const counts = {};
+    for (const v of Object.values(semantics)) counts[v] = (counts[v] || 0) + 1;
+    document.getElementById("semanticInfo").textContent =
+      Object.entries(counts).map(([k, n]) => SEM_NAMES[k] + ": " + n + " тайл.").join(" · ");
+  }
+  document.getElementById("semanticOverlay").addEventListener("change", () => { forceRedraw = true; });
+  saveSemantics();
 
   canvas.addEventListener("click", (e) => {
     if (!last) return;
@@ -145,8 +165,13 @@
     const table = px >= 256 ? 1 : 0;
     const tx = (px % 256) >> 3, ty = py >> 3;
     const tile = last.nt[table * 0x400 + ty * 32 + tx];
+    const cls = document.getElementById("semanticClass").value;
+    semantics[tile] = cls;
+    saveSemantics();
+    forceRedraw = true;
     clickInfo.textContent = "nametable " + table + " · клетка " + tx + "," + ty +
-      " · тайл $" + tile.toString(16).toUpperCase().padStart(2, "0");
+      " · тайл $" + tile.toString(16).toUpperCase().padStart(2, "0") +
+      " → класс «" + SEM_NAMES[cls] + "» для всех таких тайлов";
   });
 
   setInterval(() => {
