@@ -117,7 +117,7 @@
       stitched.width = stitchedCapacity * 8;
       redrawAll = true;
     }
-    stitched.style.width = (maxCol + 1) * 8 + "px";
+    stitched.style.width = "100%";
     const ctx = stitched.getContext("2d");
     const toDraw = (redrawAll || forceRedraw) ? [...columns.keys()] : dirty; forceRedraw = false;
     for (const worldCol of toDraw) {
