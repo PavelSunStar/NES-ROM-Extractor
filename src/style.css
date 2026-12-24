@@ -85,3 +85,5 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"S
 
 .stitched-wrap { overflow-x: auto; }
 .stitched-wrap canvas { width: 100%; height: auto; }
+
+#tilemapCanvas { width: 76%; display: block; margin: 0 auto; }
