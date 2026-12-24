@@ -118,7 +118,7 @@
     document.querySelectorAll("[data-note]").forEach(b => b.disabled = true);
     window.dispatchEvent(new CustomEvent("nes:reset-research", { detail: { hash: romHash } }));
   }
-  const ready = import("./emulator.js?v=33").catch(error => {
+  const ready = import("./emulator.js?v=34").catch(error => {
     report("Не удалось загрузить JSNES: " + error.message + ". Проверь подключение к интернету и открой страницу через HTTP(S).", "error");
     return null;
   });

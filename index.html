@@ -210,7 +210,15 @@
     </section>
 
     <section class="tab-page" id="tab-session" role="tabpanel" aria-labelledby="nav-session" hidden>
-      <div class="section-head"><div><h3>Сравнение RAM</h3><p class="dim">Снимки 2 КБ внутренней RAM на двух кадрах.</p></div></div>
+      <div class="section-head"><div><h3>Запись сеанса и replay</h3>
+        <p class="dim" id="sessionInfo">Ввод масками и изменения RAM/OAM по кадрам. Запись начинается с ресета, replay проверяет совпадение RAM по хешам.</p></div></div>
+      <div class="toolbar">
+        <button class="btn primary" id="recordSession">● Записать с ресета</button>
+        <button class="btn" id="stopSession" disabled>■ Стоп</button>
+        <button class="btn" id="replaySession" disabled>▶ Replay</button>
+        <button class="btn" id="exportSession" disabled>↓ JSON сеанса</button>
+      </div>
+      <div class="section-head separated"><div><h3>Сравнение RAM</h3><p class="dim">Снимки 2 КБ внутренней RAM на двух кадрах.</p></div></div>
       <div class="snapshot-grid">
         <div class="snapshot-card"><span>Состояние A</span><strong id="snapshotA">Не записано</strong><button class="btn" id="captureA" disabled>Записать A</button></div>
         <div class="snapshot-card"><span>Состояние B</span><strong id="snapshotB">Не записано</strong><button class="btn" id="captureB" disabled>Записать B</button></div>
@@ -246,9 +254,10 @@
   </section>
 </main>
 <footer class="console" id="console" aria-live="polite"><span>Подключение эмулятора…</span></footer>
-<script defer src="src/app.js?v=34"></script>
+<script defer src="src/app.js?v=35"></script>
 <script defer src="src/chr.js?v=32"></script>
 <script defer src="src/sprites.js?v=36"></script>
 <script defer src="src/tilemap.js?v=32"></script>
+<script defer src="src/session.js?v=1"></script>
 </body>
 </html>

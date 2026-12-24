@@ -71,8 +71,18 @@ window.Emulator = (() => {
 
   const STEP = 1000 / 60.098;
   let previous = 0, accumulator = 0;
+  const MASK_BITS = { BUTTON_A: 1, BUTTON_B: 2, BUTTON_SELECT: 4, BUTTON_START: 8,
+    BUTTON_UP: 16, BUTTON_DOWN: 32, BUTTON_LEFT: 64, BUTTON_RIGHT: 128 };
+  let frameHook = null;
+  function inputMask() {
+    let mask = 0;
+    for (const name of activeKeys()) mask |= MASK_BITS[name] || 0;
+    return mask;
+  }
   function tick() {
+    const mask = inputMask();
     nes.frame(); frameNumber++;
+    if (frameHook) frameHook(mask);
     window.dispatchEvent(new CustomEvent("nes:frame", { detail: frameNumber }));
   }
   function fail(error) {
@@ -169,6 +179,20 @@ window.Emulator = (() => {
       try { tick(); state(); return true; } catch (error) { fail(error); return false; }
     },
     setKey, isPressed: code => activeKeys().has(KEYS[code]),
+    inputMask,
+    setFrameHook(fn) { frameHook = fn; },
+    applyMask(mask) {
+      if (!nes) return;
+      held.clear();
+      for (const [name, bit] of Object.entries(MASK_BITS)) {
+        if (mask & bit) nes.buttonDown(1, Controller[name]); else nes.buttonUp(1, Controller[name]);
+      }
+      // Маска replay должна быть видна inputMask() в tick()
+      for (const [code, name] of Object.entries(KEYS)) {
+        if (mask & MASK_BITS[name]) held.set("replay:" + code, code);
+      }
+      state();
+    },
     get loadedName() { return loadedName; },
     get romBytes() { return romBytes; },
     get running() { return running; },
