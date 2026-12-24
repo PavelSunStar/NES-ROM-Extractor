@@ -215,3 +215,43 @@ figcaption { font-size: 11px; color: var(--dim); margin-top: 8px; text-align: ce
 #tab-sprites { container-type: inline-size }
 @container (max-width: 700px) { .sprite-manager { grid-template-columns: 1fr } .sprite-group-list { flex-direction: row; flex-wrap: wrap; max-height: 150px } .sprite-group { width: auto } .sprite-group-create { flex-direction: row } .sprite-group-create input { flex: 1 } }
 @container (max-width: 490px) { .sprite-stage { grid-template-columns: 1fr } .sprite-actions { flex-direction: column } .sprite-viewport { min-height: 200px } .sprite-preview-bar { align-items: flex-start } }
+
+/* v36: review tools, editable sequences and non-destructive splitting */
+.sprite-preview-bar .check { font-size: 11px }
+.sprite-editor { margin-top: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #0c131c; min-width: 0 }
+.sprite-editor summary { cursor: pointer; color: var(--text); overflow-wrap: anywhere }
+.sprite-editor summary .dim { margin-left: 8px; font-size: 11px }
+.sprite-editor[open] > .dim { margin: 8px 0 }
+.sprite-timeline-list { display: grid; gap: 5px; max-height: 330px; overflow: auto }
+.sprite-timeline-row { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(76px, 100px) auto; gap: 7px; align-items: center; padding: 5px; border: 1px solid var(--line); border-radius: 6px }
+.sprite-timeline-row.active { border-color: var(--accent) }
+.sprite-timeline-row .sprite-sequence-frame { display: flex; align-items: center; gap: 6px; justify-content: flex-start; min-width: 0; text-align: left; padding: 5px; overflow-wrap: anywhere }
+.sprite-timeline-row canvas, .sprite-parts canvas, .sprite-rect-preview canvas { image-rendering: pixelated; max-width: 100%; background: repeating-conic-gradient(#263344 0 25%, #141e29 0 50%) 0 0/12px 12px; object-fit: contain }
+.sprite-timeline-row canvas { max-width: 44px; max-height: 44px; width: auto; height: auto }
+.sprite-timeline-row input { width: 100%; padding: 6px }
+.sprite-sequence-arrows { display: flex; gap: 4px }
+.sprite-sequence-arrows button { padding: 6px 9px }
+.sprite-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px,1fr)); gap: 6px; max-height: 250px; overflow: auto; margin: 8px 0 }
+.sprite-part { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--line); border-radius: 6px; padding: 6px; cursor: pointer; font-size: 11px }
+.sprite-part:has(input:checked) { border-color: var(--accent); background: #163330 }
+.sprite-part canvas { width: auto; height: auto; max-height: 64px }
+.sprite-rect-fields { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px }
+.sprite-rect-fields input { width: 100%; padding: 6px }
+.sprite-rect-preview { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px }
+.sprite-rect-preview canvas { max-height: 128px }
+.sprite-batch { margin-bottom: 6px; gap: 6px }
+#spriteSimilarInfo { margin-bottom: 8px }
+.sprite-card { position: relative; padding-top: 24px }
+.sprite-card .sprite-mark { position: absolute; top: 5px; left: 5px; width: 16px; height: 16px; margin: 0 }
+.sprite-card.marked { box-shadow: inset 0 0 0 2px var(--accent); background: #163330 }
+.sprite-card.suggested { border-style: dashed; border-color: var(--accent) }
+.sprite-score { position: absolute; top: 4px; right: 6px; font-size: 10px; color: var(--accent) }
+@container (max-width: 360px) {
+  .sprite-timeline-row { grid-template-columns: minmax(85px, 1fr) minmax(65px, 80px); }
+  .sprite-sequence-arrows { grid-column: 1/-1; justify-content: flex-end }
+  .sprite-rect-fields { grid-template-columns: repeat(2,minmax(0,1fr)) }
+}
+
+.sprite-part-map { display: flex; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: wrap }
+.sprite-part-map canvas, #spriteRectSource { image-rendering: pixelated; max-width: 100%; max-height: 180px; object-fit: contain; background: repeating-conic-gradient(#263344 0 25%, #141e29 0 50%) 0 0/12px 12px }
+#spriteRectSource { cursor: crosshair; touch-action: none; max-height: 180px }

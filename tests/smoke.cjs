@@ -50,6 +50,22 @@ function testRom() {
     await page.goto('http://127.0.0.1:'+port);
     await page.waitForFunction(() => window.Emulator && !document.getElementById('openRomBtn').disabled);
     await screenshot(page,'desktop-empty.png');
+    // Seed a genuine v35 schema (composite only, no sequence/parts/duration).
+    const oldHash=require('node:crypto').createHash('sha256').update(testRom()).digest('hex');
+    await page.evaluate(async hash=>{
+      const db=await new Promise((resolve,reject)=>{
+        const req=indexedDB.open('nes-extractor-sprite-observations',1);
+        req.onupgradeneeded=()=>req.result.createObjectStore('projects');
+        req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+      });
+      const pixels=new Uint32Array(64); pixels[18]=pixels[19]=pixels[26]=pixels[27]=0xffabcdef;
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction('projects','readwrite');
+        tx.objectStore('projects').put({version:1,nextId:903,groups:[{id:'g900',name:'Старая группа'}],frames:[
+          {id:901,w:8,h:8,pixels,opaque:4,slots:[40,41],frame:42,group:'g900',status:'confirmed'}
+        ]},hash); tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error);
+      }); db.close();
+    },oldHash);
     await page.locator('#romFile').setInputFiles({name:'<synthetic>.nes',mimeType:'application/octet-stream',buffer:testRom()});
     await page.waitForFunction(() => window.Emulator.frameNumber > 5 && !document.getElementById('openRomBtn').disabled);
     assert.equal(await page.locator('#romName').innerText(), '<synthetic>.nes');
@@ -122,6 +138,23 @@ function testRom() {
     await page.locator('#autoSprites').uncheck();
     await page.locator('#captureSprites').click();
     assert.ok(await page.locator('.sprite-card').count() > 0, 'real JSNES sprite snapshot');
+    // Existing v35 library remains intact; transparent trimming is only a view.
+    await page.locator('#spriteHideTiny').uncheck();
+    await page.locator('#spriteGroupList button').filter({hasText:'Старая группа'}).click();
+    assert.equal(await page.locator('.sprite-card').count(),1);
+    assert.equal(await page.locator('#spriteReviewStatus').inputValue(),'confirmed');
+    assert.equal(await page.locator('#spritePreview').evaluate(e=>e.width),2);
+    await page.locator('#spriteTrim').uncheck();
+    assert.equal(await page.locator('#spritePreview').evaluate(e=>e.width),8);
+    await page.locator('#spriteTrim').check();
+    await page.locator('#spriteSplitPanel summary').click();
+    assert.ok(await page.locator('#spriteRectEditor').isVisible());
+    await page.locator('#spriteRectW').fill('1');
+    await page.locator('#spriteExtractRect').click();
+    assert.match(await page.locator('#spriteSplitMessage').innerText(),/Создано новых наблюдений: 1/);
+    assert.equal(await page.locator('.sprite-card').count(),1,'old original is unchanged');
+    await page.locator('#spriteSplitPanel summary').click();
+    await page.locator('#spriteGroupList button').first().click();
     // Known synthetic OAM pieces, with distinct shapes and a tiny fragment.
     await page.evaluate(() => {
       const oam = new Uint8Array(256).fill(255), chr = new Uint8Array(8192), palColors = new Uint32Array(32);
@@ -155,7 +188,7 @@ function testRom() {
     const groupId = await page.locator('#spriteAssignGroup').inputValue();
     assert.ok(groupId);
     await page.locator('#spriteGroupList button').first().click();
-    await page.locator('.sprite-card').filter({hasText:'8×8'}).first().click();
+    await page.locator('.sprite-card[data-status="pending"]').filter({hasText:'8×8'}).first().click();
     await page.locator('#spriteAssignGroup').selectOption(groupId);
     await page.locator('#spriteGroupList button').filter({hasText:'Тестовая группа'}).click();
     assert.equal(await page.locator('.sprite-card').count(),2);
@@ -167,13 +200,65 @@ function testRom() {
     assert.equal(await page.locator('.sprite-card').count(),1);
     assert.ok(await page.locator('#playSprites').isDisabled());
     await page.locator('#spriteStatusFilter').selectOption('all');
+    await page.locator('#spriteTimeline summary').click();
+    assert.equal(await page.locator('.sprite-timeline-row').count(),2);
+    await page.locator('.sprite-timeline-row').first().locator('input').fill('260');
+    await page.locator('.sprite-timeline-row').first().locator('input').press('Tab');
+    const firstSequenceId=await page.locator('.sprite-timeline-row').first().getAttribute('data-id');
+    await page.locator('.sprite-timeline-row').first().getByRole('button',{name:'Передвинуть кадр позже'}).click();
+    assert.equal(await page.locator('.sprite-timeline-row').last().getAttribute('data-id'),firstSequenceId);
+    assert.equal(await page.locator('.sprite-timeline-row').last().locator('input').inputValue(),'260');
     await screenshot(page,'desktop-sprites.png');
+    await page.locator('#spriteTimeline summary').click();
     await page.locator('#spriteGroupList button').first().click();
     await page.locator('.sprite-card').filter({hasText:'8×8'}).last().click();
     // Delete a different synthetic fragment via the chosen card.
     const beforeDelete = await page.locator('.sprite-card').count();
     await page.locator('#deleteSprite').click();
     assert.equal(await page.locator('.sprite-card').count(),beforeDelete-1);
+    // Two newly captured components, distinct from earlier images.
+    await page.evaluate(()=>{
+      const oam=new Uint8Array(256).fill(255),chr=new Uint8Array(8192),palColors=new Uint32Array(32);
+      for(let y=0;y<8;y++){chr[48+y]=y===0?254:255;chr[64+y]=y%2?0x55:0xaa;}
+      palColors[17]=0x1122ee; oam.set([10,3,0,10,10,4,0,18],20);
+      Emulator.snapshotSprites=()=>({oam,chr,palColors,spriteSize:0,spPatternTable:0,frame:456});
+    });
+    await page.locator('#focusMode').selectOption('manual');
+    await page.locator('#spriteSlots').fill('5-6');
+    await page.locator('#captureSprites').click();
+    assert.match(await page.locator('#spritePreviewInfo').innerText(),/16×8.*слоты 5–6/);
+    await page.locator('#spriteSplitPanel summary').click();
+    assert.equal(await page.locator('.sprite-part').count(),2);
+    await page.locator('.sprite-part input').first().check();
+    await page.locator('.sprite-part input').last().check();
+    const beforeSplit=await page.locator('.sprite-card').count();
+    await page.locator('#spriteExtractEach').click();
+    assert.equal(await page.locator('.sprite-card').count(),beforeSplit+2);
+    assert.match(await page.locator('#spriteSplitMessage').innerText(),/Создано новых наблюдений: 2/);
+    await screenshot(page,'desktop-split.png');
+    await page.locator('#spriteSplitPanel summary').click();
+    const anchor=page.locator('.sprite-card[title*="слоты 5 ·"]');
+    await anchor.click();
+    await page.locator('#spriteFindSimilar').click();
+    assert.ok(await page.locator('.sprite-card.suggested').count()>=1,'similarity suggestions');
+    assert.ok(await page.locator('.sprite-card.marked').count()>=2);
+    assert.equal(await page.locator('#spriteAssignGroup').inputValue(),'','suggestions never auto assign');
+    await page.locator('#spriteGroupName').fill('Похожие формы');
+    await page.locator('#spriteCreateGroup').click();
+    const suggestedCount=await page.locator('.sprite-card').count();
+    assert.ok(suggestedCount>=2);
+    const similarGroup=await page.locator('#spriteAssignGroup').inputValue();
+    await page.locator('#spriteSelectAll').click();
+    await page.locator('#spriteBatchGroup').selectOption('');
+    await page.locator('#spriteBatchAssign').click();
+    assert.equal(await page.locator('.sprite-card').count(),0);
+    await page.locator('#spriteGroupList button').first().click();
+    await anchor.locator('input').check();
+    await page.locator('.sprite-card[title*="слоты 6 ·"] input').check();
+    await page.locator('#spriteBatchGroup').selectOption(similarGroup);
+    await page.locator('#spriteBatchAssign').click();
+    await page.locator('#spriteGroupList button').filter({hasText:'Похожие формы'}).click();
+    assert.equal(await page.locator('.sprite-card').count(),2);
     await page.waitForFunction(()=>document.getElementById('spriteStorage').textContent.includes('Сохранено'));
     await page.evaluate(()=>{ Emulator.snapshotSprites = window.testOriginalSnapshot; });
     await page.locator('#nav-review').click();
@@ -191,6 +276,17 @@ function testRom() {
     await page.locator('#spriteGroupList button').filter({hasText:'Тестовая группа'}).click();
     assert.equal(await page.locator('.sprite-card').count(),2);
     assert.equal(await page.locator('.sprite-card[data-status="confirmed"]').count(),1);
+    await page.locator('#spriteTimeline summary').click();
+    assert.equal(await page.locator('.sprite-timeline-row').last().getAttribute('data-id'),firstSequenceId);
+    assert.equal(await page.locator('.sprite-timeline-row').last().locator('input').inputValue(),'260');
+    await page.locator('#spriteTimeline summary').click();
+    await page.locator('#spriteGroupList button').filter({hasText:'Похожие формы'}).click();
+    assert.equal(await page.locator('.sprite-card').count(),2);
+    await page.locator('#spriteHideTiny').uncheck();
+    await page.locator('#spriteGroupList button').filter({hasText:'Старая группа'}).click();
+    assert.equal(await page.locator('.sprite-card').count(),1);
+    assert.equal(await page.locator('#spriteReviewStatus').inputValue(),'confirmed');
+    await page.locator('#spriteGroupList button').filter({hasText:'Тестовая группа'}).click();
     await page.setViewportSize({width:390,height:844});
     await screenshot(page,'mobile-sprites.png',true);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),'mobile sprite overflow');
@@ -209,6 +305,6 @@ function testRom() {
     assert.equal(await page.locator('#romName').innerText(),'ROM не открыта');
     assert.ok(!(await page.locator('#rememberRom').isChecked()));
     assert.deepEqual(errors,[]);
-    console.log('PASS: load, controls, live CHR, RAM compare, review, JSON, map zoom, sprite capture/group/filter/animation/persistence, invalid ROM, restore, mobile width; no page errors.');
+    console.log('PASS: load, controls, live CHR, RAM compare, review, JSON, map zoom, sprite capture/crop/legacy migration/multi-select/suggestions/sequence/split/persistence, invalid ROM, restore, mobile width; no page errors.');
   } finally { await browser.close(); server.close(); }
 })().catch(err=>{console.error(err); server.close(); process.exitCode=1;});

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#11161e">
   <title>NES ROM Extractor — лаборатория</title>
-  <link rel="stylesheet" href="src/style.css?v=35">
+  <link rel="stylesheet" href="src/style.css?v=36">
 </head>
 <body>
 <header class="topbar">
@@ -124,7 +124,7 @@
         <div class="sprite-workspace">
           <div class="sprite-stage">
             <figure class="sprite-preview">
-              <div class="sprite-preview-bar"><strong>Предпросмотр</strong><label class="field-inline">Масштаб <select id="spriteZoom"><option value="2">2×</option><option value="4">4×</option><option value="8" selected>8×</option><option value="16">16×</option></select></label></div>
+              <div class="sprite-preview-bar"><strong>Предпросмотр</strong><label class="check"><input type="checkbox" id="spriteTrim" checked> Обрезать прозрачное</label><label class="field-inline">Масштаб <select id="spriteZoom"><option value="2">2×</option><option value="4">4×</option><option value="8" selected>8×</option><option value="16">16×</option></select></label></div>
               <div class="sprite-viewport"><canvas id="spritePreview" width="16" height="32"></canvas></div>
               <figcaption id="spritePreviewInfo">Пока пусто.</figcaption>
             </figure>
@@ -142,12 +142,45 @@
               <button type="button" class="btn danger" id="deleteSprite" disabled>Удалить наблюдение</button>
             </div>
           </div>
+          <details class="sprite-editor" id="spriteTimeline">
+            <summary><strong>Редактор анимации</strong><span class="dim" id="spriteTimelineInfo"></span></summary>
+            <p class="dim">Порядок и длительность задаются вручную; это не исходный тайминг ROM. Порядок сохраняется для группы.</p>
+            <div class="sprite-timeline-list" id="spriteTimelineList"></div>
+          </details>
+          <details class="sprite-editor" id="spriteSplitPanel">
+            <summary><strong>Разделить наблюдение</strong><span class="dim" id="spriteSplitInfo"></span></summary>
+            <p class="dim" id="spriteSplitHelp"></p>
+            <div id="spritePartMapBox" class="sprite-part-map" hidden><canvas id="spritePartMap" width="1" height="1" aria-label="Расположение выбранных слотов"></canvas><span class="dim">Отмеченные слоты выделены рамкой.</span></div><div id="spriteParts" class="sprite-parts"></div>
+            <div id="spritePartsActions" class="toolbar" hidden>
+              <button class="btn" id="spriteExtractParts" disabled>Добавить выбранные слоты</button>
+              <button class="btn" id="spriteExtractEach" disabled>Добавить по отдельности</button>
+            </div>
+            <div id="spriteRectEditor" hidden>
+              <div class="sprite-rect-fields">
+                <label class="sprite-label">X<input id="spriteRectX" type="number" min="0" value="0"></label>
+                <label class="sprite-label">Y<input id="spriteRectY" type="number" min="0" value="0"></label>
+                <label class="sprite-label">Ширина<input id="spriteRectW" type="number" min="1" value="8"></label>
+                <label class="sprite-label">Высота<input id="spriteRectH" type="number" min="1" value="8"></label>
+              </div>
+              <div class="sprite-rect-preview"><canvas id="spriteRectSource" width="1" height="1" aria-label="Исходный кадр: выдели область мышью"></canvas><canvas id="spriteRectPreview" width="1" height="1" aria-label="Область из исходного кадра"></canvas><button class="btn" id="spriteExtractRect">Добавить область</button></div>
+            </div>
+            <p class="dim" id="spriteSplitMessage" aria-live="polite"></p>
+          </details>
           <div class="section-head sprite-library-head"><h4>Библиотека наблюдений</h4><span class="dim" id="spriteVisibleCount"></span></div>
           <div class="toolbar sprite-filters">
             <label class="field-inline">Размер <select id="spriteSizeFilter"><option value="all">Все</option><option value="single">Один слот</option><option value="multi">Несколько слотов</option></select></label>
             <label class="field-inline">Статус <select id="spriteStatusFilter"><option value="all">Все</option><option value="pending">Не проверено</option><option value="confirmed">Подтверждено</option><option value="rejected">Отклонено</option></select></label>
-            <label class="check"><input type="checkbox" id="spriteHideTiny" checked> Скрыть фрагменты ≤8 пикс.</label>
+            <label class="check"><input type="checkbox" id="spriteHideTiny" checked> Скрыть фрагменты ≤8 пикс.</label><label class="check"><input type="checkbox" id="spriteCandidatesOnly"> Выбор и подсказки</label>
           </div>
+          <div class="toolbar sprite-batch">
+            <button class="btn" id="spriteFindSimilar" disabled>Найти похожие</button>
+            <button class="btn" id="spriteSelectAll" disabled>Выбрать видимые</button>
+            <button class="btn" id="spriteDeselectAll" disabled>Снять выбор</button>
+            <span class="dim" id="spriteMarkedCount">Выбрано 0</span>
+            <label class="field-inline">В группу <select id="spriteBatchGroup"><option value="?" disabled selected>Выбрать группу</option><option value="">Без группы</option></select></label>
+            <button class="btn primary" id="spriteBatchAssign" disabled>Назначить выбранным</button>
+          </div>
+          <p class="dim" id="spriteSimilarInfo" aria-live="polite">Отметь несколько карточек или найди похожие на выбранную. Назначение группы выполняется только по твоей команде.</p>
           <div class="sprites-library" id="spritesLibrary"></div>
         </div>
       </div>
@@ -215,7 +248,7 @@
 <footer class="console" id="console" aria-live="polite"><span>Подключение эмулятора…</span></footer>
 <script defer src="src/app.js?v=34"></script>
 <script defer src="src/chr.js?v=32"></script>
-<script defer src="src/sprites.js?v=35"></script>
+<script defer src="src/sprites.js?v=36"></script>
 <script defer src="src/tilemap.js?v=32"></script>
 </body>
 </html>

@@ -21,7 +21,7 @@ may be remembered in IndexedDB. You can turn off remembering in the ROM tab.
 - ROM: iNES metadata, length validation, SHA-256, mapper, mirroring.
 - Emulator: playback, pause, one-frame advance, reset, keyboard and touch controls.
 - CHR: currently mapped PPU patterns (including CHR RAM/bank changes).
-- Sprites: heuristic OAM grouping, single slots or manually selected slot ranges; exact rendered-pixel deduplication, 2×–16× preview, filters, user-defined groups, per-frame review status and group animation. Observations and groups are saved locally in IndexedDB by ROM SHA-256 (up to 300 observations per ROM). Animation is a preview in discovery order, not original game timing.
+- Sprites: heuristic OAM grouping, single slots or manually selected slot ranges; exact rendered-pixel deduplication, 2×–16× preview, filters, user-defined groups, per-frame review status and group animation. Observations and groups are saved locally in IndexedDB by ROM SHA-256 (up to 300 observations per ROM). Preview trimming is non-destructive; visible observations may be multi-selected and assigned manually. Visual similarity suggestions compare size, mask and palette (not object identity). Group sequences and per-frame durations can be edited. Newly captured OAM pieces can be split into separate observations; legacy composites support rectangular crops only, unless a later capture supplies matching piece data. Animation uses the user-defined sequence, not original game timing.
 - Tilemap: horizontal nametable visualization and stitched observed columns; manual
   visual-class tagging per ROM. This is not a full level parser.
 - RAM: compare two manually captured 2 KB internal RAM snapshots.
