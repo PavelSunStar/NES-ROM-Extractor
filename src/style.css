@@ -82,3 +82,6 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"S
 .sprite-card figcaption { display: none; }
 
 .tilemap-canvas { width: 100%; image-rendering: pixelated; border: 1px solid #232c36; border-radius: 8px; }
+
+.stitched-wrap { overflow-x: auto; }
+.stitched-wrap canvas { width: auto; height: 240px; }

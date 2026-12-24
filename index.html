@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NES ROM Extractor — лаборатория</title>
-<link rel="stylesheet" href="src/style.css?v=5">
+<link rel="stylesheet" href="src/style.css?v=6">
 </head>
 <body>
 <header class="topbar">
@@ -107,6 +107,12 @@
       </div>
       <canvas id="tilemapCanvas" width="512" height="240" class="tilemap-canvas"></canvas>
       <p class="dim" id="tilemapClick">клик по тайлу — подробности</p>
+      <div class="chr-head">
+        <strong>Собранная карта уровня</strong>
+        <span class="dim" id="stitchedInfo">беги вправо — карта достроится сама</span>
+        <button class="btn" id="resetStitched">Сбросить карту</button>
+      </div>
+      <div class="stitched-wrap"><canvas id="stitchedCanvas" width="256" height="240" class="tilemap-canvas"></canvas></div>
     </div>
 
     <div class="tab-page" id="tab-project" hidden>
@@ -144,7 +150,7 @@
 <script src="src/app.js?v=3"></script>
 <script src="src/chr.js?v=3"></script>
 <script src="src/sprites.js?v=10"></script>
-<script src="src/tilemap.js?v=1"></script>
+<script src="src/tilemap.js?v=2"></script>
 <script>
   // Вкладки окна инструментов
   document.querySelectorAll("#toolsTabs .tab").forEach((btn) => {
