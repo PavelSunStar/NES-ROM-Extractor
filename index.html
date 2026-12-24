@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NES ROM Extractor — лаборатория</title>
-<link rel="stylesheet" href="src/style.css?v=4">
+<link rel="stylesheet" href="src/style.css?v=5">
 </head>
 <body>
 <header class="topbar">
@@ -45,6 +45,7 @@
     <nav class="tools-tabs" id="toolsTabs">
       <button class="tab active" data-tab="chr">Графика CHR</button>
       <button class="tab" data-tab="sprites">Спрайты</button>
+      <button class="tab" data-tab="tilemap">Карта (tilemap)</button>
       <button class="tab" data-tab="project">Проект</button>
       <button class="tab" data-tab="inspector">Инспектор</button>
     </nav>
@@ -98,6 +99,16 @@
       <div class="sprites-library" id="spritesLibrary"></div>
     </div>
 
+    <div class="tab-page" id="tab-tilemap" hidden>
+      <div class="chr-head">
+        <strong>Tilemap из PPU</strong>
+        <span class="dim" id="tilemapInfo">две nametable рядом, рамка — видимый экран</span>
+        <label><input type="checkbox" id="tilemapAuto" checked> обновлять автоматически</label>
+      </div>
+      <canvas id="tilemapCanvas" width="512" height="240" class="tilemap-canvas"></canvas>
+      <p class="dim" id="tilemapClick">клик по тайлу — подробности</p>
+    </div>
+
     <div class="tab-page" id="tab-project" hidden>
       <h2>Проект</h2>
       <ul id="projectTree">
@@ -129,10 +140,11 @@
   <span class="ok">● готово</span> Управление: стрелки — движение, Z — B, X — A, Enter — START, Shift — SELECT. ROM запоминается в этом браузере и запускается по умолчанию.
 </footer>
 
-<script type="module" src="src/emulator.js?v=5"></script>
+<script type="module" src="src/emulator.js?v=6"></script>
 <script src="src/app.js?v=3"></script>
 <script src="src/chr.js?v=3"></script>
 <script src="src/sprites.js?v=10"></script>
+<script src="src/tilemap.js?v=1"></script>
 <script>
   // Вкладки окна инструментов
   document.querySelectorAll("#toolsTabs .tab").forEach((btn) => {

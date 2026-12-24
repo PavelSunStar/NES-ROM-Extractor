@@ -159,6 +159,19 @@ window.Emulator = (() => {
     },
     get loadedName() { return loadedName; },
     get romBytes() { return romBytes; },
+    snapshotTilemap() {
+      if (!nes) return null;
+      const ppu = nes.ppu;
+      const nt = new Uint8Array(0x1000);
+      for (let i = 0; i < 0x1000; i++) nt[i] = ppu.vramMem[ppu.vramMirrorTable[0x2000 + i]];
+      const t = ppu.vramTmpAddress;
+      return {
+        nt, palColors: Uint32Array.from(ppu.palColors),
+        bgPatternTable: ppu.f_bgPatternTable,
+        scrollX: ((t >> 10) & 1) * 256 + (t & 31) * 8 + ppu.fineX,
+        scrollY: ((t >> 11) & 1) * 240 + ((t >> 5) & 31) * 8 + ((t >> 12) & 7),
+      };
+    },
     snapshotSprites() {
       if (!nes) return null;
       return {
