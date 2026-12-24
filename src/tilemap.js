@@ -12,6 +12,8 @@
   const columns = new Map();
   let worldX = null, prevScrollX = null, maxCol = 0, stitchedCapacity = 64;
   stitched.width = stitchedCapacity * 8;
+  let forceRedraw = false;
+  document.getElementById("hideHud").addEventListener("change", () => { forceRedraw = true; });
   document.getElementById("resetStitched").addEventListener("click", () => {
     columns.clear(); worldX = null; prevScrollX = null; maxCol = 0;
     stitched.getContext("2d").clearRect(0, 0, stitched.width, 240);
@@ -105,7 +107,7 @@
         dirty.push(worldCol);
       }
     }
-    if (!dirty.length) return;
+    if (!dirty.length && !forceRedraw) return;
 
     // Растим холст с запасом и перерисовываем всё только при росте
     let redrawAll = false;
@@ -116,11 +118,17 @@
     }
     stitched.style.width = (maxCol + 1) * 8 + "px";
     const ctx = stitched.getContext("2d");
-    const toDraw = redrawAll ? [...columns.keys()] : dirty;
+    const toDraw = (redrawAll || forceRedraw) ? [...columns.keys()] : dirty; forceRedraw = false;
     for (const worldCol of toDraw) {
       const data = columns.get(worldCol);
       const img = ctx.createImageData(8, 240);
-      for (let ty = 0; ty < 30; ty++) {
+      const firstRow = document.getElementById("hideHud").checked ? 4 : 0;
+      // Верхние строки — панель счёта, заливаем цветом неба
+      const [sr, sg, sb] = rgba(snap.palColors[0]);
+      for (let i = 0; i < firstRow * 8 * 8; i++) {
+        img.data[i * 4] = sr; img.data[i * 4 + 1] = sg; img.data[i * 4 + 2] = sb; img.data[i * 4 + 3] = 255;
+      }
+      for (let ty = firstRow; ty < 30; ty++) {
         drawTile(img, chr, snap, data.tiles[ty], data.pals[ty], 0, ty * 8);
       }
       ctx.putImageData(img, worldCol * 8, 0);

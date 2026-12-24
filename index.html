@@ -110,6 +110,7 @@
       <div class="chr-head">
         <strong>Собранная карта уровня</strong>
         <span class="dim" id="stitchedInfo">беги вправо — карта достроится сама</span>
+        <label><input type="checkbox" id="hideHud" checked> без надписей сверху</label>
         <button class="btn" id="resetStitched">Сбросить карту</button>
       </div>
       <div class="stitched-wrap"><canvas id="stitchedCanvas" width="256" height="240" class="tilemap-canvas"></canvas></div>
@@ -150,7 +151,7 @@
 <script src="src/app.js?v=3"></script>
 <script src="src/chr.js?v=3"></script>
 <script src="src/sprites.js?v=10"></script>
-<script src="src/tilemap.js?v=3"></script>
+<script src="src/tilemap.js?v=4"></script>
 <script>
   // Вкладки окна инструментов
   document.querySelectorAll("#toolsTabs .tab").forEach((btn) => {
