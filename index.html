@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NES ROM Extractor — лаборатория</title>
-<link rel="stylesheet" href="src/style.css?v=8">
+<link rel="stylesheet" href="src/style.css?v=9">
 </head>
 <body>
 <header class="topbar">
@@ -105,8 +105,7 @@
         <span class="dim" id="tilemapInfo">две nametable рядом, рамка — видимый экран</span>
         <label><input type="checkbox" id="tilemapAuto" checked> обновлять автоматически</label>
       </div>
-      <canvas id="tilemapCanvas" width="512" height="240" class="tilemap-canvas"></canvas>
-      <div class="chr-head">
+            <div class="chr-head">
         <strong>Семантика тайлов</strong>
         <label>клик по карте ставит класс:
           <select id="semanticClass">
@@ -121,6 +120,7 @@
         <label><input type="checkbox" id="semanticOverlay"> показать семантику на карте</label>
         <span class="dim" id="semanticInfo"></span>
       </div>
+      <canvas id="tilemapCanvas" width="512" height="240" class="tilemap-canvas"></canvas>
       <p class="dim" id="tilemapClick">клик по тайлу — подробности и назначение класса</p>
       <div class="chr-head">
         <strong>Собранная карта уровня</strong>
@@ -166,7 +166,7 @@
 <script src="src/app.js?v=3"></script>
 <script src="src/chr.js?v=3"></script>
 <script src="src/sprites.js?v=10"></script>
-<script src="src/tilemap.js?v=6"></script>
+<script src="src/tilemap.js?v=7"></script>
 <script>
   // Вкладки окна инструментов
   document.querySelectorAll("#toolsTabs .tab").forEach((btn) => {
