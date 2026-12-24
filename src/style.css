@@ -177,3 +177,41 @@ figcaption { font-size: 11px; color: var(--dim); margin-top: 8px; text-align: ce
   .snapshot-grid { gap: 7px }.snapshot-card { padding: 10px }
 }
 .form-actions { display: flex; gap: 8px; flex-wrap: wrap }
+
+/* Sprite observation workspace */
+.sprite-capture { margin-bottom: 6px }
+#spriteCaptureMessage { margin-bottom: 12px }
+#spriteSlotsField[hidden] { display: none }
+#spriteSlots { width: 110px }
+.sprite-manager { display: grid; grid-template-columns: minmax(160px, 205px) minmax(0, 1fr); gap: 12px; align-items: start; margin-top: 12px }
+.sprite-groups { border: 1px solid var(--line); background: #0c131c; border-radius: 8px; padding: 10px; min-width: 0; display: flex; flex-direction: column; gap: 10px }
+.sprite-group-list { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow: auto }
+.sprite-group { display: flex; justify-content: space-between; gap: 8px; text-align: left; width: 100%; align-items: center }
+.sprite-group span:first-child { overflow-wrap: anywhere }
+.sprite-group.active { background: #163330; border-color: var(--accent); color: var(--accent) }
+.sprite-group-count { font-variant-numeric: tabular-nums; color: var(--muted, #a5b3c2); flex-shrink: 0 }
+.sprite-group-create { display: flex; flex-direction: column; gap: 6px }
+.sprite-group-create input { width: 100%; min-width: 0 }
+.sprite-workspace { min-width: 0 }
+.sprite-stage { grid-template-columns: minmax(0, 1.3fr) minmax(218px, 1fr) }
+.sprite-preview { display: flex; padding: 10px; gap: 8px; align-items: stretch; justify-content: flex-start; min-height: 260px; overflow: hidden }
+.sprite-preview-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px }
+.sprite-viewport { display: flex; flex: 1; min-height: 200px; max-height: 380px; overflow: auto; background: #080e15; border-radius: 6px; padding: 8px }
+.sprite-preview canvas { flex: none; margin: auto; max-width: none; max-height: none; object-fit: fill }
+.sprite-preview figcaption { overflow-wrap: anywhere; min-height: 32px }
+.sprite-actions { justify-content: flex-start; padding: 10px; border: 1px solid var(--line); border-radius: 8px }
+.sprite-label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #a7b3c1 }
+.sprite-label select { width: 100%; color: var(--text) }
+.sprite-playback { flex-wrap: wrap; gap: 5px }
+.sprite-library-head { margin: 18px 0 8px }
+.sprite-filters { margin-bottom: 10px }
+.sprites-library { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 7px }
+.sprite-card { gap: 5px; min-height: 118px; min-width: 0; padding: 7px }
+.sprite-card figcaption { text-align: center; font-size: 11px; overflow-wrap: anywhere }
+.sprite-card .sprite-card-status { font-size: 10px; color: #a7b3c1 }
+.sprite-card[data-status="confirmed"] .sprite-card-status { color: #6edbc3 }
+.sprite-card[data-status="rejected"] .sprite-card-status { color: #e59898 }
+.sprite-empty { grid-column: 1/-1; border: 1px dashed var(--line); border-radius: 8px; padding: 20px; text-align: center; color: #a7b3c1 }
+#tab-sprites { container-type: inline-size }
+@container (max-width: 700px) { .sprite-manager { grid-template-columns: 1fr } .sprite-group-list { flex-direction: row; flex-wrap: wrap; max-height: 150px } .sprite-group { width: auto } .sprite-group-create { flex-direction: row } .sprite-group-create input { flex: 1 } }
+@container (max-width: 490px) { .sprite-stage { grid-template-columns: 1fr } .sprite-actions { flex-direction: column } .sprite-viewport { min-height: 200px } .sprite-preview-bar { align-items: flex-start } }

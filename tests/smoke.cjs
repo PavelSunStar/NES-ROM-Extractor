@@ -118,13 +118,64 @@ function testRom() {
     await page.locator('#mapZoom').selectOption('2');
     assert.equal(await page.locator('#stitchedTrack').evaluate(e=>e.clientHeight),480);
     await screenshot(page,'desktop-map.png');
-    await page.locator('#nav-sprites').click(); await page.locator('#captureSprites').click();
+    await page.locator('#nav-sprites').click();
+    await page.locator('#autoSprites').uncheck();
+    await page.locator('#captureSprites').click();
+    assert.ok(await page.locator('.sprite-card').count() > 0, 'real JSNES sprite snapshot');
+    // Known synthetic OAM pieces, with distinct shapes and a tiny fragment.
+    await page.evaluate(() => {
+      const oam = new Uint8Array(256).fill(255), chr = new Uint8Array(8192), palColors = new Uint32Array(32);
+      for (let y=0;y<8;y++) { chr[y] = 255; chr[16+y] = (1 << y); }
+      chr[32] = 128; palColors[17] = 0x1122ee;
+      oam.set([10,0,0,10, 10,1,0,18, 60,1,0,60, 90,2,0,90]);
+      window.testOriginalSnapshot = Emulator.snapshotSprites;
+      Emulator.snapshotSprites = () => ({oam, chr, palColors, spriteSize:0, spPatternTable:0, frame:123});
+    });
+    await page.locator('#focusMode').selectOption('single');
+    await page.locator('#captureSprites').click();
+    await page.locator('#spriteHideTiny').uncheck();
     const spriteCount = await page.locator('.sprite-card').count();
-    assert.ok(spriteCount > 0);
+    assert.ok(spriteCount >= 3);
+    await page.locator('#captureSprites').click();
+    assert.equal(await page.locator('.sprite-card').count(), spriteCount, 'pixel deduplication');
+    await page.locator('#spriteHideTiny').check();
+    assert.ok(await page.locator('.sprite-card').count() < spriteCount);
+    await page.locator('#spriteHideTiny').uncheck();
+    await page.locator('#focusMode').selectOption('manual');
+    await page.locator('#spriteSlots').fill('0-1');
+    await page.locator('#captureSprites').click();
+    assert.match(await page.locator('#spritePreviewInfo').innerText(),/16×8.*слоты 0–1/);
+    await page.locator('#spriteZoom').selectOption('16');
+    assert.equal(await page.locator('#spritePreview').evaluate(e=>e.width*16),256);
+    assert.equal(await page.locator('#spritePreview').evaluate(e=>e.style.width),'256px');
+    await page.locator('#spriteGroupName').fill('Тестовая группа');
+    await page.locator('#spriteCreateGroup').click();
+    assert.equal(await page.locator('.sprite-card').count(),1);
+    await page.locator('#spriteReviewStatus').selectOption('confirmed');
+    const groupId = await page.locator('#spriteAssignGroup').inputValue();
+    assert.ok(groupId);
+    await page.locator('#spriteGroupList button').first().click();
+    await page.locator('.sprite-card').filter({hasText:'8×8'}).first().click();
+    await page.locator('#spriteAssignGroup').selectOption(groupId);
+    await page.locator('#spriteGroupList button').filter({hasText:'Тестовая группа'}).click();
+    assert.equal(await page.locator('.sprite-card').count(),2);
+    assert.ok(!(await page.locator('#playSprites').isDisabled()));
+    await page.locator('#playSprites').click();
+    await page.waitForTimeout(230);
+    await page.locator('#playSprites').click();
+    await page.locator('#spriteStatusFilter').selectOption('confirmed');
+    assert.equal(await page.locator('.sprite-card').count(),1);
+    assert.ok(await page.locator('#playSprites').isDisabled());
+    await page.locator('#spriteStatusFilter').selectOption('all');
+    await screenshot(page,'desktop-sprites.png');
+    await page.locator('#spriteGroupList button').first().click();
+    await page.locator('.sprite-card').filter({hasText:'8×8'}).last().click();
+    // Delete a different synthetic fragment via the chosen card.
+    const beforeDelete = await page.locator('.sprite-card').count();
     await page.locator('#deleteSprite').click();
-    assert.equal(await page.locator('.sprite-card').count(), spriteCount - 1);
-    await page.locator('#clearSprites').click();
-    assert.ok(await page.locator('#deleteSprite').isDisabled());
+    assert.equal(await page.locator('.sprite-card').count(),beforeDelete-1);
+    await page.waitForFunction(()=>document.getElementById('spriteStorage').textContent.includes('Сохранено'));
+    await page.evaluate(()=>{ Emulator.snapshotSprites = window.testOriginalSnapshot; });
     await page.locator('#nav-review').click();
     await page.locator('.note-card').first().getByRole('button',{name:'Изменить'}).click();
     await page.locator('#cancelNote').click();
@@ -135,6 +186,18 @@ function testRom() {
     assert.equal(await page.locator('#romName').innerText(),'<synthetic>.nes');
     await page.reload(); await page.waitForFunction(()=>window.Emulator?.loadedName === '<synthetic>.nes' && !document.getElementById('openRomBtn').disabled);
     await page.locator('#nav-review').click(); assert.equal(await page.locator('.note-card').count(),2);
+    await page.locator('#nav-sprites').click();
+    await page.locator('#autoSprites').uncheck();
+    await page.locator('#spriteGroupList button').filter({hasText:'Тестовая группа'}).click();
+    assert.equal(await page.locator('.sprite-card').count(),2);
+    assert.equal(await page.locator('.sprite-card[data-status="confirmed"]').count(),1);
+    await page.setViewportSize({width:390,height:844});
+    await screenshot(page,'mobile-sprites.png',true);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),'mobile sprite overflow');
+    page.once('dialog', d=>d.accept());
+    await page.locator('#clearSprites').click();
+    assert.ok(await page.locator('#deleteSprite').isDisabled());
+
     await page.setViewportSize({width:390,height:844}); await page.locator('#nav-chr').click();
     await screenshot(page,'mobile.png',true);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),'mobile horizontal overflow');
@@ -146,6 +209,6 @@ function testRom() {
     assert.equal(await page.locator('#romName').innerText(),'ROM не открыта');
     assert.ok(!(await page.locator('#rememberRom').isChecked()));
     assert.deepEqual(errors,[]);
-    console.log('PASS: load, controls, live CHR, RAM compare, review, JSON, map zoom, invalid ROM, restore, mobile width; no page errors.');
+    console.log('PASS: load, controls, live CHR, RAM compare, review, JSON, map zoom, sprite capture/group/filter/animation/persistence, invalid ROM, restore, mobile width; no page errors.');
   } finally { await browser.close(); server.close(); }
 })().catch(err=>{console.error(err); server.close(); process.exitCode=1;});

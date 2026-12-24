@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#11161e">
   <title>NES ROM Extractor — лаборатория</title>
-  <link rel="stylesheet" href="src/style.css?v=34">
+  <link rel="stylesheet" href="src/style.css?v=35">
 </head>
 <body>
 <header class="topbar">
@@ -104,29 +104,53 @@
     </section>
 
     <section class="tab-page" id="tab-sprites" role="tabpanel" aria-labelledby="nav-sprites" hidden>
-      <div class="section-head"><div><h3>Метаспрайты</h3><p class="dim" id="spritesInfo">Группы OAM — предположения, не подтверждённые объекты.</p></div><button class="btn primary" id="captureSprites" disabled>Снять кадр</button></div>
-      <div class="toolbar">
+      <div class="section-head"><div><h3>Захват спрайтов</h3><p class="dim" id="spritesInfo">Открой ROM для сбора наблюдений.</p></div><button class="btn primary" id="captureSprites" disabled>Снять кадр</button></div>
+      <div class="toolbar sprite-capture">
         <label class="check"><input type="checkbox" id="autoSprites" checked> Автосбор</label>
-        <label class="field-inline">Слоты <select id="focusMode"><option value="all" selected>Все</option><option value="mario">Группы с началом 1</option><option value="enemies">Группы с началом 9+</option></select></label>
-        <button class="btn subtle" id="clearSprites">Очистить</button>
+        <label class="field-inline">Интервал <select id="spriteCaptureRate"><option value="1">1 кадр</option><option value="2">2 кадра</option><option value="4" selected>4 кадра</option><option value="8">8 кадров</option><option value="15">15 кадров</option></select></label>
+        <label class="field-inline">OAM <select id="focusMode"><option value="all">Соседние слоты</option><option value="single">По одному</option><option value="manual">Выбранные слоты</option></select></label>
+        <label id="spriteSlotsField" class="field-inline" hidden>Слоты <input id="spriteSlots" type="text" placeholder="0-7, 12" aria-label="Слоты OAM" maxlength="160"></label>
+        <button class="btn danger" id="clearSprites">Очистить</button>
       </div>
-      <div class="sprite-stage">
-        <figure class="sprite-preview">
-          <canvas id="spritePreview" width="16" height="32"></canvas>
-          <figcaption id="spritePreviewInfo">Пока пусто.</figcaption>
-        </figure>
-        <div class="sprite-actions">
-          <div class="toolbar">
-            <button type="button" class="btn" id="prevSprite" disabled aria-label="Предыдущий кадр">◀</button>
-            <button type="button" class="btn" id="nextSprite" disabled aria-label="Следующий кадр">▶</button>
-            <button type="button" class="btn" id="playSprites" disabled>▶ Анимация</button>
+      <p class="dim" id="spriteCaptureMessage" aria-live="polite">Сборка по соседним слотам — гипотеза. Выбранные слоты можно объединять вручную.</p>
+      <div class="sprite-manager">
+        <aside class="sprite-groups">
+          <h4>Группы наблюдений</h4>
+          <div id="spriteGroupList" class="sprite-group-list"></div>
+          <div class="sprite-group-create"><input id="spriteGroupName" maxlength="60" placeholder="Название группы" aria-label="Название группы"><button class="btn" id="spriteCreateGroup">Создать</button></div>
+          <button class="btn danger" id="spriteRemoveGroup" disabled>Удалить группу</button>
+          <p class="dim" id="spriteStorage">Наблюдения хранятся локально.</p>
+        </aside>
+        <div class="sprite-workspace">
+          <div class="sprite-stage">
+            <figure class="sprite-preview">
+              <div class="sprite-preview-bar"><strong>Предпросмотр</strong><label class="field-inline">Масштаб <select id="spriteZoom"><option value="2">2×</option><option value="4">4×</option><option value="8" selected>8×</option><option value="16">16×</option></select></label></div>
+              <div class="sprite-viewport"><canvas id="spritePreview" width="16" height="32"></canvas></div>
+              <figcaption id="spritePreviewInfo">Пока пусто.</figcaption>
+            </figure>
+            <div class="sprite-actions">
+              <label class="sprite-label">Группа<select id="spriteAssignGroup" disabled><option value="">Без группы</option></select></label>
+              <label class="sprite-label">Статус наблюдения<select id="spriteReviewStatus" disabled><option value="pending">Не проверено</option><option value="confirmed">Подтверждено</option><option value="rejected">Отклонено</option></select></label>
+              <div class="toolbar sprite-playback">
+                <button type="button" class="btn" id="prevSprite" disabled aria-label="Предыдущий кадр">◀</button>
+                <button type="button" class="btn" id="nextSprite" disabled aria-label="Следующий кадр">▶</button>
+                <button type="button" class="btn" id="playSprites" disabled>▶ Анимация</button>
+                <label class="field-inline"><select id="spriteSpeed" aria-label="Интервал предпросмотра"><option value="80">80 мс</option><option value="180" selected>180 мс</option><option value="400">400 мс</option></select></label>
+              </div>
+              <p class="dim" id="spriteAnimationInfo">Анимация доступна для двух и более кадров одной группы.</p>
+              <button type="button" class="btn" data-note="spritePreviewInfo" data-kind="resource" disabled>+ На проверку</button>
+              <button type="button" class="btn danger" id="deleteSprite" disabled>Удалить наблюдение</button>
+            </div>
           </div>
-          <button type="button" class="btn" data-note="spritePreviewInfo" data-kind="resource" disabled>+ На проверку</button>
-          <button type="button" class="btn danger" id="deleteSprite" disabled>Удалить кадр</button>
+          <div class="section-head sprite-library-head"><h4>Библиотека наблюдений</h4><span class="dim" id="spriteVisibleCount"></span></div>
+          <div class="toolbar sprite-filters">
+            <label class="field-inline">Размер <select id="spriteSizeFilter"><option value="all">Все</option><option value="single">Один слот</option><option value="multi">Несколько слотов</option></select></label>
+            <label class="field-inline">Статус <select id="spriteStatusFilter"><option value="all">Все</option><option value="pending">Не проверено</option><option value="confirmed">Подтверждено</option><option value="rejected">Отклонено</option></select></label>
+            <label class="check"><input type="checkbox" id="spriteHideTiny" checked> Скрыть фрагменты ≤8 пикс.</label>
+          </div>
+          <div class="sprites-library" id="spritesLibrary"></div>
         </div>
       </div>
-      <h4>Библиотека наблюдений</h4>
-      <div class="sprites-library" id="spritesLibrary"></div>
     </section>
 
     <section class="tab-page" id="tab-tilemap" role="tabpanel" aria-labelledby="nav-tilemap" hidden>
@@ -191,7 +215,7 @@
 <footer class="console" id="console" aria-live="polite"><span>Подключение эмулятора…</span></footer>
 <script defer src="src/app.js?v=34"></script>
 <script defer src="src/chr.js?v=32"></script>
-<script defer src="src/sprites.js?v=32"></script>
+<script defer src="src/sprites.js?v=35"></script>
 <script defer src="src/tilemap.js?v=32"></script>
 </body>
 </html>
