@@ -127,8 +127,10 @@ window.Emulator = (() => {
   const editing = e => !!e.target?.closest?.("input, textarea, select, button, summary, [contenteditable], [role=tab], a");
   window.addEventListener("keydown", e => {
     if (e.code === "Escape") { releaseAll(); return; }
-    if (!nes || !KEYS[e.code] || editing(e) || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-    e.preventDefault(); setKey(e.code, true);
+    if (!nes || !KEYS[e.code] || e.defaultPrevented || editing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    // Prevent browser scrolling for held direction keys as well as the first press.
+    e.preventDefault();
+    if (!e.repeat) setKey(e.code, true);
   });
   window.addEventListener("keyup", e => {
     if (!held.has("keyboard:" + e.code)) return;

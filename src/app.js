@@ -28,7 +28,24 @@
     document.querySelectorAll(".tab-page").forEach(page => { page.hidden = page.id !== "tab-" + tab; });
     window.dispatchEvent(new CustomEvent("nes:tab", { detail: tab }));
   }
-  $("toolsTabs").addEventListener("click", e => { const button = e.target.closest("[data-tab]"); if (button) navigate(button.dataset.tab); });
+  function focusGame() {
+    if (window.Emulator?.loadedName) $("screen").focus({ preventScroll: true });
+  }
+  $("toolsTabs").addEventListener("click", e => {
+    const button = e.target.closest("[data-tab]");
+    if (!button) return;
+    navigate(button.dataset.tab);
+    // Pointer navigation should leave the game keyboard active. Keyboard-only
+    // navigation retains focus in the tablist for accessible arrow navigation.
+    if (e.detail > 0) focusGame();
+  });
+  document.addEventListener("click", e => {
+    const button = e.target.closest("button");
+    // Restore only focus left on a pointer-clicked button; never override a
+    // form field focused by its action (for instance a hypothesis editor).
+    if (e.detail > 0 && button && document.activeElement === button &&
+        !button.closest("#noteForm, .note-card")) focusGame();
+  });
   $("toolsTabs").addEventListener("keydown", e => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
     const tabs = [...$("toolsTabs").querySelectorAll(".tab")], index = tabs.indexOf(e.target);
@@ -84,7 +101,7 @@
     document.querySelectorAll("[data-note]").forEach(b => b.disabled = true);
     window.dispatchEvent(new CustomEvent("nes:reset-research", { detail: { hash: romHash } }));
   }
-  const ready = import("./emulator.js?v=32").catch(error => {
+  const ready = import("./emulator.js?v=33").catch(error => {
     report("Не удалось загрузить JSNES: " + error.message + ". Проверь подключение к интернету и открой страницу через HTTP(S).", "error");
     return null;
   });

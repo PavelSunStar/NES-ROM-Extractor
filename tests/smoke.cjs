@@ -60,6 +60,24 @@ function testRom() {
     await page.locator('#screen').click(); await page.keyboard.down('ArrowRight');
     assert.match(await page.locator('#inputLabel').innerText(),/RIGHT/);
     await page.keyboard.up('ArrowRight'); assert.equal(await page.locator('#inputLabel').innerText(),'NONE');
+    // Pointer-clicked tools must not swallow gameplay keys.
+    await page.locator('#nav-tilemap').click();
+    assert.equal(await page.evaluate(()=>document.activeElement.id), 'screen');
+    await page.keyboard.down('ArrowRight'); await page.keyboard.down('z');
+    assert.match(await page.locator('#inputLabel').innerText(),/RIGHT/);
+    assert.match(await page.locator('#inputLabel').innerText(),/B/);
+    await page.keyboard.up('z'); await page.keyboard.up('ArrowRight');
+    assert.equal(await page.locator('#inputLabel').innerText(),'NONE');
+    await page.locator('#resetStitched').click();
+    assert.equal(await page.evaluate(()=>document.activeElement.id), 'screen');
+    await page.keyboard.down('ArrowLeft');
+    assert.match(await page.locator('#inputLabel').innerText(),/LEFT/);
+    await page.keyboard.up('ArrowLeft');
+    // Keyboard-only tab navigation remains accessible.
+    await page.locator('#nav-tilemap').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.locator('#nav-session').getAttribute('aria-selected'),'true');
+    assert.equal(await page.locator('#inputLabel').innerText(),'NONE');
     await page.locator('#nav-chr').click();
     await page.locator('#chrTable0').click({position:{x:10,y:10}});
     await page.locator('[data-note="chrTileInfo"]').click();
