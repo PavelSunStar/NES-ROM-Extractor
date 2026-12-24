@@ -1,180 +1,189 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NES ROM Extractor — лаборатория</title>
-<link rel="stylesheet" href="src/style.css?v=10">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11161e">
+  <title>NES ROM Extractor — лаборатория</title>
+  <link rel="stylesheet" href="src/style.css?v=32">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="logo">▦</span> NES ROM Extractor</div>
-  <nav class="pipeline" id="pipeline">
-    <button class="step active" data-step="rom">1 · ROM</button>
-    <button class="step" data-step="sessions">2 · Сеансы</button>
-    <button class="step" data-step="resources">3 · Ресурсы</button>
-    <button class="step" data-step="semantics">4 · Семантика</button>
-    <button class="step" data-step="clone">5 · Клон</button>
-    <button class="step" data-step="export">6 · Экспорт ESP32-S3</button>
-  </nav>
-  <div class="top-actions">
-    <label class="btn primary">Открыть ROM<input id="romFile" type="file" accept=".nes" hidden></label>
+  <a class="brand" href="./" aria-label="NES ROM Extractor">
+    <span class="logo" aria-hidden="true">▦</span>
+    <span>NES ROM Extractor<small>Лаборатория NES / ESP32-S3</small></span>
+  </a>
+  <div class="rom-summary">
+    <span class="status-dot" id="romStatusDot"></span>
+    <span><strong id="romName">ROM не открыта</strong><small id="romMeta">Локальный файл .nes</small></span>
   </div>
+  <button id="openRomBtn" class="btn primary" type="button">Открыть ROM</button>
+  <input id="romFile" type="file" accept=".nes" hidden>
 </header>
 
-<main class="two-windows">
-  <!-- Окно 1: эмулятор -->
-  <section class="window emulator-window">
-    <div class="window-title">🎮 Эмулятор</div>
+<main class="workspace">
+  <aside class="emulator-window window" aria-label="Эмулятор">
+    <div class="panel-heading">
+      <div><h1>Эмулятор</h1><p class="dim">Исходная программа</p></div>
+      <span class="state-chip" id="runStatus">Ожидание</span>
+    </div>
     <div class="screen-wrap" id="dropZone">
-      <canvas id="screen" width="256" height="240"></canvas>
-      <div class="drop-hint" id="dropHint">Перетащи сюда .nes файл<br><small>ROM остаётся на твоём компьютере</small></div>
+      <canvas id="screen" tabindex="0" width="256" height="240" aria-label="Экран NES"></canvas>
+      <div class="drop-hint" id="dropHint">
+        <span class="drop-icon" aria-hidden="true">▧</span>
+        <strong>Открой ROM</strong>
+        <span>Перетащи файл .nes сюда</span>
+        <small>Файл остаётся в браузере</small>
+      </div>
     </div>
     <div class="transport">
-      <button id="playBtn" class="btn">▶</button>
-      <input id="frameSlider" type="range" min="0" max="300" value="0">
-      <span class="mono" id="frameLabel">кадр 0 / 300</span>
-      <span class="mono dim" id="inputLabel">ввод: NONE</span>
+      <button id="playBtn" class="btn primary" disabled>Пуск</button>
+      <button id="stepBtn" class="btn" disabled title="Выполнить один кадр">+1 кадр</button>
+      <button id="resetBtn" class="btn" disabled title="Запустить ROM с начала">Сброс</button>
     </div>
-    <div class="timeline" id="timeline" title="События сеанса"></div>
-  </section>
+    <div class="telemetry">
+      <div><span>Кадр</span><strong id="frameLabel" class="mono">—</strong></div>
+      <div><span>Ввод</span><strong id="inputLabel" class="mono">NONE</strong></div>
+    </div>
+    <details class="controls" open>
+      <summary>Управление</summary>
+      <div class="controller">
+        <div class="dpad">
+          <button data-key="ArrowUp" class="pad up" aria-label="Вверх">↑</button>
+          <button data-key="ArrowLeft" class="pad left" aria-label="Влево">←</button>
+          <span class="pad-center"></span>
+          <button data-key="ArrowRight" class="pad right" aria-label="Вправо">→</button>
+          <button data-key="ArrowDown" class="pad down" aria-label="Вниз">↓</button>
+        </div>
+        <div class="action-pad">
+          <button data-key="KeyZ" class="pad game-btn" aria-label="B (Z)">B <small>Z</small></button>
+          <button data-key="KeyX" class="pad game-btn" aria-label="A (X)">A <small>X</small></button>
+        </div>
+        <div class="start-pad">
+          <button data-key="ShiftLeft" class="pad small-pad">SELECT <small>Shift</small></button>
+          <button data-key="Enter" class="pad small-pad">START <small>Enter</small></button>
+        </div>
+      </div>
+      <p class="dim control-hint">Клик по экрану — ввод игры. Стрелки · Z · X · Enter · Shift. Esc отпускает все кнопки. Работает и с касанием.</p>
+    </details>
+  </aside>
 
-  <!-- Окно 2: инструменты извлечения -->
-  <section class="window tools-window">
-    <div class="window-title">🧰 Инструменты извлечения ресурсов</div>
-    <nav class="tools-tabs" id="toolsTabs">
-      <button class="tab active" data-tab="chr">Графика CHR</button>
-      <button class="tab" data-tab="sprites">Спрайты</button>
-      <button class="tab" data-tab="tilemap">Карта (tilemap)</button>
-      <button class="tab" data-tab="project">Проект</button>
-      <button class="tab" data-tab="inspector">Инспектор</button>
+  <section class="tools-window window" aria-label="Инструменты исследования">
+    <div class="panel-heading tools-heading">
+      <div><h2>Инструменты</h2><p class="dim">Исследуй данные и подтверждай наблюдения</p></div>
+      <button class="btn review-jump" data-navigate="review">Проверка <span id="pendingBadge" class="count">0</span></button>
+    </div>
+    <nav class="tools-tabs" id="toolsTabs" role="tablist" aria-label="Инструменты">
+      <button class="tab active" id="nav-chr" role="tab" aria-selected="true" aria-controls="tab-chr" data-tab="chr">CHR</button>
+      <button class="tab" id="nav-sprites" role="tab" aria-selected="false" aria-controls="tab-sprites" data-tab="sprites">Спрайты</button>
+      <button class="tab" id="nav-tilemap" role="tab" aria-selected="false" aria-controls="tab-tilemap" data-tab="tilemap">Карта</button>
+      <button class="tab" id="nav-session" role="tab" aria-selected="false" aria-controls="tab-session" data-tab="session">RAM</button>
+      <button class="tab" id="nav-review" role="tab" aria-selected="false" aria-controls="tab-review" data-tab="review">Проверка</button>
+      <button class="tab" id="nav-inspector" role="tab" aria-selected="false" aria-controls="tab-inspector" data-tab="inspector">ROM</button>
     </nav>
 
-    <div class="tab-page" id="tab-chr">
-      <div class="chr-panel" id="chrPanel">
-        <div class="chr-head">
-          <strong>Графика CHR</strong>
-          <span class="dim" id="chrInfo">—</span>
-          <label>Палитра
-            <select id="chrPalette">
-              <option value="gray">серая</option>
-              <option value="mario">Mario (фон)</option>
-              <option value="sprite">Mario (спрайт)</option>
-            </select>
-          </label>
-          <span class="mono dim" id="chrTileInfo">клик по тайлу — подробности</span>
-        </div>
-        <div class="chr-tables">
-          <figure><canvas id="chrTable0" width="128" height="128"></canvas><figcaption>Pattern table 0 · $0000</figcaption></figure>
-          <figure><canvas id="chrTable1" width="128" height="128"></canvas><figcaption>Pattern table 1 · $1000</figcaption></figure>
-        </div>
+    <section class="tab-page" id="tab-chr" role="tabpanel" aria-labelledby="nav-chr">
+      <div class="section-head"><div><h3>Графика CHR</h3><p class="dim" id="chrInfo">Открой ROM для просмотра pattern tables.</p></div>
+        <label class="field-inline">Палитра <select id="chrPalette">
+          <option value="gray">Серая</option><option value="bg">Текущий фон 0</option><option value="sprite">Текущий спрайт 0</option>
+        </select></label>
       </div>
-    </div>
+      <div class="chr-tables" id="chrPanel">
+        <figure><canvas id="chrTable0" width="128" height="128"></canvas><figcaption>Pattern table 0 · $0000</figcaption></figure>
+        <figure><canvas id="chrTable1" width="128" height="128"></canvas><figcaption>Pattern table 1 · $1000</figcaption></figure>
+      </div>
+      <div class="selection-bar"><span id="chrTileInfo" class="mono dim">Выбери тайл на таблице.</span><button class="btn" data-note="chrTileInfo" data-kind="resource" disabled>+ На проверку</button></div>
+    </section>
 
-    <div class="tab-page" id="tab-sprites" hidden>
-      <div class="chr-head">
-        <strong>Собранные спрайты</strong>
-        <span class="dim" id="spritesInfo">метаспрайты из OAM живой игры</span>
-        <button class="btn" id="captureSprites">Собрать сейчас</button>
-        <label><input type="checkbox" id="autoSprites" checked> собирать автоматически</label>
-        <label>фокус:
-          <select id="focusMode">
-            <option value="all">все персонажи</option>
-            <option value="mario" selected>только Mario</option>
-            <option value="enemies">только враги</option>
-          </select>
-        </label>
-        <button class="btn" id="clearSprites">Очистить</button>
+    <section class="tab-page" id="tab-sprites" role="tabpanel" aria-labelledby="nav-sprites" hidden>
+      <div class="section-head"><div><h3>Метаспрайты</h3><p class="dim" id="spritesInfo">Группы OAM — предположения, не подтверждённые объекты.</p></div><button class="btn primary" id="captureSprites" disabled>Снять кадр</button></div>
+      <div class="toolbar">
+        <label class="check"><input type="checkbox" id="autoSprites" checked> Автосбор</label>
+        <label class="field-inline">Слоты <select id="focusMode"><option value="all" selected>Все</option><option value="mario">Группы с началом 1</option><option value="enemies">Группы с началом 9+</option></select></label>
+        <button class="btn subtle" id="clearSprites">Очистить</button>
       </div>
       <div class="sprite-stage">
-        <button class="btn" id="prevSprite">◀</button>
         <figure class="sprite-preview">
           <canvas id="spritePreview" width="16" height="32"></canvas>
-          <figcaption id="spritePreviewInfo">пока пусто — поиграй, кадры соберутся сами</figcaption>
+          <figcaption id="spritePreviewInfo">Пока пусто.</figcaption>
         </figure>
-        <button class="btn" id="nextSprite">▶</button>
-        <button class="btn" id="playSprites">▶ Анимация</button>
-        <button class="btn" id="deleteSprite">✕ Удалить кадр</button>
+        <div class="sprite-actions">
+          <div class="toolbar">
+            <button type="button" class="btn" id="prevSprite" disabled aria-label="Предыдущий кадр">◀</button>
+            <button type="button" class="btn" id="nextSprite" disabled aria-label="Следующий кадр">▶</button>
+            <button type="button" class="btn" id="playSprites" disabled>▶ Анимация</button>
+          </div>
+          <button type="button" class="btn" data-note="spritePreviewInfo" data-kind="resource" disabled>+ На проверку</button>
+          <button type="button" class="btn danger" id="deleteSprite" disabled>Удалить кадр</button>
+        </div>
       </div>
+      <h4>Библиотека наблюдений</h4>
       <div class="sprites-library" id="spritesLibrary"></div>
-    </div>
+    </section>
 
-    <div class="tab-page" id="tab-tilemap" hidden>
-      <div class="chr-head">
-        <strong>Tilemap из PPU</strong>
-        <span class="dim" id="tilemapInfo">две nametable рядом, рамка — видимый экран</span>
-        <label><input type="checkbox" id="tilemapAuto" checked> обновлять автоматически</label>
+    <section class="tab-page" id="tab-tilemap" role="tabpanel" aria-labelledby="nav-tilemap" hidden>
+      <div class="section-head"><div><h3>Карта PPU</h3><p class="dim" id="tilemapInfo">Текущая область видеопамяти.</p></div>
+        <label class="check"><input type="checkbox" id="tilemapAuto" checked> Автосбор</label>
       </div>
-            <div class="chr-head">
-        <strong>Семантика тайлов</strong>
-        <label>клик по карте ставит класс:
-          <select id="semanticClass">
-            <option value="solid">твёрдый</option>
-            <option value="question">блок ?</option>
-            <option value="coin">монета</option>
-            <option value="pipe">труба</option>
-            <option value="hazard">опасность</option>
-            <option value="background">фон</option>
-          </select>
-        </label>
-        <label><input type="checkbox" id="semanticOverlay"> показать семантику на карте</label>
-        <span class="dim" id="semanticInfo"></span>
+      <div class="toolbar map-toolbar">
+        <label class="field-inline">Класс <select id="semanticClass">
+          <option value="solid">Твёрдый</option><option value="question">Интерактивный блок</option><option value="coin">Предмет</option><option value="pipe">Переход</option><option value="hazard">Опасность</option><option value="background">Фон</option><option value="none">Снять класс</option>
+        </select></label>
+        <label class="check"><input type="checkbox" id="semanticOverlay"> Показывать классы</label>
       </div>
       <canvas id="tilemapCanvas" width="512" height="240" class="tilemap-canvas"></canvas>
-      <p class="dim" id="tilemapClick">клик по тайлу — подробности и назначение класса</p>
-      <div class="chr-head">
-        <strong>Собранная карта уровня</strong>
-        <span class="dim" id="stitchedInfo">беги вправо — карта достроится сама</span>
-        <label><input type="checkbox" id="hideHud" checked> без надписей сверху</label>
-        <button class="btn" id="resetStitched">Сбросить карту</button>
+      <p class="dim mono" id="tilemapClick">Клик по тайлу — назначение класса. Это гипотеза, которую можно сохранить на проверку.</p>
+      <div class="selection-bar"><span class="dim" id="semanticInfo"></span><button class="btn" data-note="tilemapClick" data-kind="resource" disabled>+ На проверку</button></div>
+      <div class="section-head separated"><div><h3>Собранная карта</h3><p class="dim" id="stitchedInfo">Горизонтальная прокрутка; видимые колонки.</p></div>
+        <button class="btn subtle" id="resetStitched">Сбросить</button>
       </div>
-      <div class="stitched-wrap"><canvas id="stitchedCanvas" width="256" height="240" class="tilemap-canvas"></canvas></div>
-    </div>
+      <div class="toolbar">
+        <label class="check"><input type="checkbox" id="hideHud"> Скрыть верхние 4 ряда</label>
+        <label class="field-inline">Масштаб <select id="mapZoom"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></label>
+      </div>
+      <div class="stitched-wrap" tabindex="0" aria-label="Горизонтальная прокрутка собранной карты"><div id="stitchedTrack"><canvas id="stitchedCanvas" width="256" height="240" class="tilemap-canvas"></canvas></div></div>
+    </section>
 
-    <div class="tab-page" id="tab-project" hidden>
-      <h2>Проект</h2>
-      <ul id="projectTree">
-        <li class="dim">ROM не загружена</li>
-      </ul>
-      <h2>Сеансы</h2>
-      <ul>
-        <li>▶ старт и бег до врага <span class="tag">300 кадров</span></li>
-        <li>○ сравнение с NONE <span class="tag">контроль</span></li>
-      </ul>
-      <h2>Гипотезы</h2>
-      <ul>
-        <li><span class="dot ok"></span> player.x ← RAM $0086</li>
-        <li><span class="dot warn"></span> score ← RAM $07DD…</li>
-        <li><span class="dot unknown"></span> камера ← scroll PPU</li>
-      </ul>
-    </div>
+    <section class="tab-page" id="tab-session" role="tabpanel" aria-labelledby="nav-session" hidden>
+      <div class="section-head"><div><h3>Сравнение RAM</h3><p class="dim">Снимки 2 КБ внутренней RAM на двух кадрах.</p></div></div>
+      <div class="snapshot-grid">
+        <div class="snapshot-card"><span>Состояние A</span><strong id="snapshotA">Не записано</strong><button class="btn" id="captureA" disabled>Записать A</button></div>
+        <div class="snapshot-card"><span>Состояние B</span><strong id="snapshotB">Не записано</strong><button class="btn" id="captureB" disabled>Записать B</button></div>
+      </div>
+      <div class="section-head"><h4 id="ramInfo">Запиши оба состояния, чтобы увидеть изменившиеся байты.</h4><button class="btn subtle" id="clearRam">Очистить</button></div>
+      <div class="ram-scroll"><table class="ram-table"><thead><tr><th>Адрес</th><th>A (hex)</th><th>B (hex)</th><th>Δ</th><th>Наблюдение</th></tr></thead><tbody id="ramRows"></tbody></table></div>
+      <p class="dim">Снимки не являются записью или повтором сеанса. Разница — только повод проверить гипотезу, а не доказательство назначения адреса.</p>
+    </section>
 
-    <div class="tab-page" id="tab-inspector" hidden>
-      <h2>Инспектор</h2>
-      <div id="romInfo" class="kv dim">Загрузи ROM, чтобы увидеть метаданные.</div>
-      <h2>Выбранное событие</h2>
-      <div id="eventInfo" class="kv">Двигай ползунок кадров — здесь появятся доказательства: ввод, RAM, OAM, камера, звук.</div>
-    </div>
+    <section class="tab-page" id="tab-review" role="tabpanel" aria-labelledby="nav-review" hidden>
+      <div class="section-head"><div><h3>Очередь проверки</h3><p class="dim">Решение по каждому наблюдению принимает человек.</p></div><button class="btn" id="exportNotes" disabled>↓ JSON заметок</button></div>
+      <form class="review-form" id="noteForm">
+        <div class="form-grid">
+          <label>Тип<select id="noteKind"><option value="resource">Ресурс</option><option value="logic">Логика</option></select></label>
+          <label>Название<input id="noteTitle" required maxlength="160" placeholder="Например: координата объекта"></label>
+        </div>
+        <label>Наблюдение / доказательства<textarea id="noteEvidence" rows="3" maxlength="4000" placeholder="Адрес, кадр, что изменилось и что ещё проверить"></textarea></label>
+        <div class="form-footer"><span id="reviewContext" class="dim">Открой ROM для сохранения заметок.</span><div class="form-actions"><button type="button" class="btn subtle" id="cancelNote" hidden>Отмена</button><button type="submit" class="btn primary" id="saveNote" disabled>Добавить гипотезу</button></div></div>
+      </form>
+      <div class="toolbar review-toolbar"><h4 id="reviewCounts">Нет наблюдений</h4><label class="field-inline">Статус <select id="reviewFilter"><option value="all">Все</option><option value="pending">На проверке</option><option value="confirmed">Подтверждённые</option><option value="rejected">Отклонённые</option></select></label></div>
+      <div id="notesList" class="notes-list"></div>
+    </section>
+
+    <section class="tab-page" id="tab-inspector" role="tabpanel" aria-labelledby="nav-inspector" hidden>
+      <div class="section-head"><div><h3>Сведения о ROM</h3><p class="dim">Идентификатор проекта и параметры картриджа.</p></div></div>
+      <div id="romInfo" class="kv">ROM не открыта.</div>
+      <div class="toolbar separated">
+        <label class="check"><input id="rememberRom" type="checkbox" checked> Запоминать ROM при следующем открытии</label>
+        <button class="btn" id="forgetRom">Забыть сохранённую ROM</button>
+      </div>
+      <p class="dim">ROM и заметки хранятся локально. Для эмулятора требуется загрузка JSNES. Поддержка картриджей зависит от JSNES. Экспорт C++ для ESP32-S3 ещё не реализован.</p>
+    </section>
   </section>
 </main>
-
-<footer class="console" id="console">
-  <span class="ok">● готово</span> Управление: стрелки — движение, Z — B, X — A, Enter — START, Shift — SELECT. ROM запоминается в этом браузере и запускается по умолчанию.
-</footer>
-
-<script type="module" src="src/emulator.js?v=6"></script>
-<script src="src/app.js?v=3"></script>
-<script src="src/chr.js?v=3"></script>
-<script src="src/sprites.js?v=10"></script>
-<script src="src/tilemap.js?v=9"></script>
-<script>
-  // Вкладки окна инструментов
-  document.querySelectorAll("#toolsTabs .tab").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#toolsTabs .tab").forEach((b) => b.classList.toggle("active", b === btn));
-      document.querySelectorAll(".tab-page").forEach((p) => { p.hidden = p.id !== "tab-" + btn.dataset.tab; });
-    });
-  });
-</script>
+<footer class="console" id="console" aria-live="polite"><span>Подключение эмулятора…</span></footer>
+<script defer src="src/app.js?v=32"></script>
+<script defer src="src/chr.js?v=32"></script>
+<script defer src="src/sprites.js?v=32"></script>
+<script defer src="src/tilemap.js?v=32"></script>
 </body>
 </html>

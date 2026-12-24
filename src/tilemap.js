@@ -1,186 +1,158 @@
 "use strict";
-// Tilemap: две nametable из PPU + склейка полной карты уровня по скроллу.
-// Рисуем через ImageData и только изменившиеся колонки, чтобы не тормозить эмулятор.
 (() => {
-  const canvas = document.getElementById("tilemapCanvas");
-  const info = document.getElementById("tilemapInfo");
-  const clickInfo = document.getElementById("tilemapClick");
-  const stitched = document.getElementById("stitchedCanvas");
-  const stitchedInfo = document.getElementById("stitchedInfo");
-  let last = null;
+  const $ = id => document.getElementById(id);
+  const canvas = $("tilemapCanvas"), stitched = $("stitchedCanvas"), track = $("stitchedTrack");
+  const note = document.querySelector('[data-note="tilemapClick"]');
+  const columns = new Map(), SEM_COLORS = { solid: [232,179,75], question: [255,140,0], coin: [255,220,0],
+    pipe: [60,200,90], hazard: [230,60,60], background: [90,110,140] };
+  const SEM_NAMES = { solid: "твёрдый", question: "интерактивный блок", coin: "предмет", pipe: "переход", hazard: "опасность", background: "фон" };
+  let last = null, hash = null, worldX = null, prevScrollX = null, maxCol = -1, capacity = 256, semantics = {};
+  const BLOCK = 256, MAX_WIDTH = 16384;
+  const rgba = c => [c & 255, (c >> 8) & 255, (c >> 16) & 255];
+  const hex = n => "$" + n.toString(16).toUpperCase().padStart(2, "0");
 
-  const columns = new Map();
-  let worldX = null, prevScrollX = null, maxCol = 0, stitchedCapacity = 64;
-  stitched.width = stitchedCapacity * 8;
-  let forceRedraw = false;
-  document.getElementById("hideHud").addEventListener("change", () => { forceRedraw = true; });
-  document.getElementById("resetStitched").addEventListener("click", () => {
-    columns.clear(); worldX = null; prevScrollX = null; maxCol = 0;
-    stitched.getContext("2d").clearRect(0, 0, stitched.width, 240);
-    stitchedInfo.textContent = "карта сброшена";
-  });
-
-  function chrData() {
-    const bytes = window.Emulator && Emulator.romBytes;
-    if (!bytes) return null;
-    const prg = bytes[4] * 16384, chrSize = bytes[5] * 8192;
-    const trainer = (bytes[6] & 0x04) ? 512 : 0;
-    return bytes.subarray(16 + trainer + prg, 16 + trainer + prg + chrSize);
-  }
-
-  // palColors хранит BGR; для ImageData нужен RGBA
-  function rgba(c) {
-    return [c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF];
-  }
-
-  function drawTile(img, chr, snap, tile, pal, dx, dy, tint) {
+  function cell(snap, table, x, y) {
+    const tile = snap.nt[table * 0x400 + y * 32 + x];
+    const attr = snap.nt[table * 0x400 + 0x3c0 + (y >> 2) * 8 + (x >> 2)];
+    const pal = (attr >> (((y & 2) ? 4 : 0) + ((x & 2) ? 2 : 0))) & 3;
     const off = snap.bgPatternTable * 4096 + tile * 16;
-    const colors = [rgba(snap.palColors[0]), rgba(snap.palColors[pal * 4 + 1]),
-      rgba(snap.palColors[pal * 4 + 2]), rgba(snap.palColors[pal * 4 + 3])];
-    for (let y = 0; y < 8; y++) {
-      const p0 = chr[off + y] || 0, p1 = chr[off + y + 8] || 0;
-      let idx = ((dy + y) * img.width + dx) * 4;
-      for (let x = 0; x < 8; x++) {
-        const bit = 7 - x;
-        const v = ((p0 >> bit) & 1) | (((p1 >> bit) & 1) << 1);
-        let [r, g, b] = colors[v];
-        if (tint) { r = (r + tint[0]) >> 1; g = (g + tint[1]) >> 1; b = (b + tint[2]) >> 1; }
-        img.data[idx] = r; img.data[idx + 1] = g; img.data[idx + 2] = b; img.data[idx + 3] = 255;
-        idx += 4;
-      }
+    const bytes = snap.chr.slice(off, off + 16);
+    const colors = [snap.palColors[0], ...snap.palColors.slice(pal * 4 + 1, pal * 4 + 4)];
+    // Include the live pattern and colors: equal tile numbers may refer to different graphics.
+    const key = [snap.bgPatternTable, tile, ...bytes, ...colors].join(",");
+    return { tile, pal, bytes, colors, key };
+  }
+  function drawCell(img, data, dx, dy, overlay) {
+    const colors = data.colors.map(rgba);
+    const tint = overlay && SEM_COLORS[semantics[data.key]];
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      const bit = 7 - x, v = ((data.bytes[y] >> bit) & 1) | (((data.bytes[y + 8] >> bit) & 1) << 1);
+      const c = colors[v], i = ((dy + y) * img.width + dx + x) * 4;
+      for (let k = 0; k < 3; k++) img.data[i + k] = tint ? (c[k] + tint[k]) >> 1 : c[k];
+      img.data[i + 3] = 255;
     }
   }
-
-  function cellPal(snap, table, tx, ty) {
-    const attr = snap.nt[table * 0x400 + 0x3C0 + (ty >> 2) * 8 + (tx >> 2)];
-    return (attr >> (((ty & 2) ? 4 : 0) + ((tx & 2) ? 2 : 0))) & 3;
+  function render(snap) {
+    const ctx = canvas.getContext("2d"), img = ctx.createImageData(512, 240), overlay = $("semanticOverlay").checked;
+    for (let table = 0; table < 2; table++) for (let y = 0; y < 30; y++) for (let x = 0; x < 32; x++) {
+      drawCell(img, cell(snap, table, x, y), table * 256 + x * 8, y * 8, overlay);
+    }
+    ctx.putImageData(img, 0, 0);
+    const sx = ((snap.scrollX % 512) + 512) % 512;
+    ctx.strokeStyle = "#70dbc0"; ctx.lineWidth = 2;
+    ctx.strokeRect(sx, 1, 256, 238);
+    if (sx + 256 > 512) ctx.strokeRect(sx - 512, 1, 256, 238);
+    $("tilemapInfo").textContent = "Две горизонтальные nametable · X=" + snap.scrollX + " Y=" + snap.scrollY + " · кадр " + snap.frame;
   }
 
-  function render(snap, chr) {
-    const ctx = canvas.getContext("2d");
-    const img = ctx.createImageData(512, 240);
-    for (let table = 0; table < 2; table++) {
-      for (let ty = 0; ty < 30; ty++) {
-        for (let tx = 0; tx < 32; tx++) {
-          drawTile(img, chr, snap, snap.nt[table * 0x400 + ty * 32 + tx],
-            cellPal(snap, table, tx, ty), table * 256 + tx * 8, ty * 8);
+  function displaySize() {
+    const zoom = Number($("mapZoom").value) || 1;
+    stitched.style.width = capacity * zoom + "px";
+    stitched.style.height = 240 * zoom + "px";
+    track.style.width = Math.max(256, (maxCol + 1) * 8) * zoom + "px";
+    track.style.height = 240 * zoom + "px";
+  }
+  function drawColumn(index) {
+    const data = columns.get(index); if (!data) return;
+    const ctx = stitched.getContext("2d"), img = ctx.createImageData(8, 240);
+    const first = $("hideHud").checked ? 4 : 0, overlay = $("semanticOverlay").checked;
+    for (let y = 0; y < 30; y++) {
+      if (y >= first) drawCell(img, data[y], 0, y * 8, overlay);
+      else {
+        const c = rgba(data[y].colors[0]);
+        for (let i = y * 256; i < (y + 1) * 256; i += 4) {
+          img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
         }
       }
     }
-    ctx.putImageData(img, 0, 0);
-    ctx.strokeStyle = "#e8b34b"; ctx.lineWidth = 2;
-    const sx = ((snap.scrollX % 512) + 512) % 512;
-    ctx.strokeRect(sx, 0, 256, 240);
-    if (sx + 256 > 512) ctx.strokeRect(sx - 512, 0, 256, 240);
-    info.textContent = "скролл X=" + snap.scrollX + " Y=" + snap.scrollY +
-      " · фоновая таблица CHR " + snap.bgPatternTable;
+    ctx.putImageData(img, index * 8, 0);
   }
-
-  function stitch(snap, chr) {
+  function resetMap() {
+    columns.clear(); worldX = prevScrollX = null; maxCol = -1; capacity = 256;
+    stitched.width = capacity; displaySize(); $("stitchedInfo").textContent = "Карта сброшена. Собираются видимые колонки.";
+  }
+  function stitch(snap) {
     if (prevScrollX === null) worldX = snap.scrollX;
     else {
       let delta = snap.scrollX - prevScrollX;
-      if (delta > 256) delta -= 512;
-      if (delta < -256) delta += 512;
-      if (Math.abs(delta) > 64) {
-        columns.clear(); worldX = snap.scrollX; maxCol = 0;
-        stitched.getContext("2d").clearRect(0, 0, stitched.width, 240);
-      } else worldX += delta;
+      if (delta > 256) delta -= 512; if (delta < -256) delta += 512;
+      if (Math.abs(delta) > 64) { resetMap(); worldX = snap.scrollX; }
+      else worldX += delta;
     }
     prevScrollX = snap.scrollX;
-
     const dirty = [];
-    for (let col = 0; col < 33; col++) {
-      const worldCol = Math.floor((worldX + col * 8) / 8);
-      if (worldCol < 0) continue;
-      const srcPx = ((snap.scrollX + col * 8) % 512 + 512) % 512;
-      const table = srcPx >= 256 ? 1 : 0;
-      const tx = (srcPx % 256) >> 3;
-      const tiles = new Uint8Array(30), pals = new Uint8Array(30);
-      for (let ty = 0; ty < 30; ty++) {
-        tiles[ty] = snap.nt[table * 0x400 + ty * 32 + tx];
-        pals[ty] = cellPal(snap, table, tx, ty);
-      }
-      const old = columns.get(worldCol);
-      if (!old || old.tiles.some((v, i) => v !== tiles[i] || old.pals[i] !== pals[i])) {
-        columns.set(worldCol, { tiles, pals });
-        if (worldCol > maxCol) maxCol = worldCol;
-        dirty.push(worldCol);
+    const visibleCount = Math.ceil(((snap.scrollX % 8) + 256) / 8);
+    for (let col = 0; col < visibleCount; col++) {
+      const index = Math.floor((worldX + col * 8) / 8);
+      if (index < 0 || index * 8 >= MAX_WIDTH) continue;
+      const src = ((snap.scrollX + col * 8) % 512 + 512) % 512;
+      const data = Array.from({ length: 30 }, (_, y) => cell(snap, src >= 256 ? 1 : 0, (src % 256) >> 3, y));
+      const old = columns.get(index);
+      if (!old || data.some((v, i) => v.key !== old[i].key)) {
+        columns.set(index, data); maxCol = Math.max(maxCol, index); dirty.push(index);
       }
     }
-    if (!dirty.length && !forceRedraw) return;
-
-    // Растим холст с запасом и перерисовываем всё только при росте
-    let redrawAll = false;
-    if (stitched.width !== (maxCol + 1) * 8) {
-      stitched.width = (maxCol + 1) * 8;
-      redrawAll = true;
-    }
-    stitched.style.width = "100%";
-    const ctx = stitched.getContext("2d");
-    const toDraw = (redrawAll || forceRedraw) ? [...columns.keys()] : dirty; forceRedraw = false;
-    for (const worldCol of toDraw) {
-      const data = columns.get(worldCol);
-      const img = ctx.createImageData(8, 240);
-      const firstRow = document.getElementById("hideHud").checked ? 4 : 0;
-      // Верхние строки — панель счёта, заливаем цветом неба
-      const [sr, sg, sb] = rgba(snap.palColors[0]);
-      for (let i = 0; i < firstRow * 8 * 8; i++) {
-        img.data[i * 4] = sr; img.data[i * 4 + 1] = sg; img.data[i * 4 + 2] = sb; img.data[i * 4 + 3] = 255;
-      }
-      for (let ty = firstRow; ty < 30; ty++) {
-        const overlay = document.getElementById("semanticOverlay").checked;
-        drawTile(img, chr, snap, data.tiles[ty], data.pals[ty], 0, ty * 8,
-          overlay ? SEM_COLORS[semantics[data.tiles[ty]]] : null);
-      }
-      ctx.putImageData(img, worldCol * 8, 0);
-    }
-    stitchedInfo.textContent = "собрано колонок: " + columns.size +
-      " · ширина карты: " + (maxCol + 1) + " тайлов (" + ((maxCol + 1) * 8) + " px)";
+    const width = (maxCol + 1) * 8;
+    if (width > capacity) {
+      capacity = Math.ceil(width / BLOCK) * BLOCK;
+      stitched.width = capacity; // Reallocate only in blocks and redraw captured columns.
+      for (const index of columns.keys()) drawColumn(index);
+    } else for (const index of dirty) drawColumn(index);
+    displaySize();
+    $("stitchedInfo").textContent = "Колонок: " + columns.size + " · ширина " + width + " px · горизонтальная карта" +
+      (width >= MAX_WIDTH ? " · достигнут предел 16 384 px" : "");
   }
-
-  // --- Семантика: класс по номеру тайла, хранится в браузере ---
-  const SEM_COLORS = { solid: [232,179,75], question: [255,140,0], coin: [255,220,0],
-    pipe: [60,200,90], hazard: [230,60,60], background: [90,110,140] };
-  const SEM_NAMES = { solid: "твёрдый", question: "блок ?", coin: "монета",
-    pipe: "труба", hazard: "опасность", background: "фон" };
-  let semantics = {};
-  try { semantics = JSON.parse(localStorage.getItem("tile-semantics") || "{}"); } catch {}
-  function saveSemantics() {
-    localStorage.setItem("tile-semantics", JSON.stringify(semantics));
+  function capture() {
+    if ($("tab-tilemap").hidden || !$("tilemapAuto").checked) return;
+    const snap = window.Emulator?.snapshotTilemap();
+    if (!snap) return;
+    last = snap; render(snap); stitch(snap);
+  }
+  function refreshOverlay() {
+    if (last) render(last);
+    for (const key of columns.keys()) drawColumn(key);
+  }
+  function showCounts() {
     const counts = {};
-    for (const v of Object.values(semantics)) counts[v] = (counts[v] || 0) + 1;
-    document.getElementById("semanticInfo").textContent =
-      Object.entries(counts).map(([k, n]) => SEM_NAMES[k] + ": " + n + " тайл.").join(" · ");
+    for (const cls of Object.values(semantics)) if (SEM_NAMES[cls]) counts[cls] = (counts[cls] || 0) + 1;
+    $("semanticInfo").textContent = Object.entries(counts).map(([k, n]) => SEM_NAMES[k] + ": " + n).join(" · ") || "Классы не назначены";
   }
-  document.getElementById("semanticOverlay").addEventListener("change", () => { forceRedraw = true; });
-  saveSemantics();
-
-  canvas.addEventListener("click", (e) => {
-    if (!last) return;
+  function save() {
+    if (!hash) return;
+    try { localStorage.setItem("nes-extractor:semantics:" + hash, JSON.stringify(semantics)); }
+    catch { $("console").textContent = "Не удалось сохранить разметку в локальном хранилище."; $("console").dataset.level = "error"; }
+    showCounts();
+  }
+  canvas.addEventListener("click", e => {
+    if (!last || !hash) return;
     const r = canvas.getBoundingClientRect();
-    const px = Math.floor((e.clientX - r.left) / r.width * 512);
-    const py = Math.floor((e.clientY - r.top) / r.height * 240);
-    const table = px >= 256 ? 1 : 0;
-    const tx = (px % 256) >> 3, ty = py >> 3;
-    const tile = last.nt[table * 0x400 + ty * 32 + tx];
-    const cls = document.getElementById("semanticClass").value;
-    semantics[tile] = cls;
-    saveSemantics();
-    forceRedraw = true;
-    clickInfo.textContent = "nametable " + table + " · клетка " + tx + "," + ty +
-      " · тайл $" + tile.toString(16).toUpperCase().padStart(2, "0") +
-      " → класс «" + SEM_NAMES[cls] + "» для всех таких тайлов";
+    const px = Math.max(0, Math.min(511, Math.floor((e.clientX - r.left) * 512 / r.width)));
+    const py = Math.max(0, Math.min(239, Math.floor((e.clientY - r.top) * 240 / r.height)));
+    const table = px >= 256 ? 1 : 0, tx = (px % 256) >> 3, ty = py >> 3;
+    const data = cell(last, table, tx, ty), cls = $("semanticClass").value;
+    if (cls === "none") delete semantics[data.key]; else semantics[data.key] = cls;
+    save(); refreshOverlay();
+    $("tilemapClick").textContent = "Nametable " + table + " · клетка " + tx + "," + ty + " · тайл " + hex(data.tile) +
+      " · палитра " + data.pal + " · кадр " + last.frame + " → " + (SEM_NAMES[cls] || "класс снят");
+    note.disabled = false; note.dataset.frame = last.frame;
   });
-
-  setInterval(() => {
-    if (!document.getElementById("tilemapAuto").checked ||
-        document.getElementById("tab-tilemap").hidden) return;
-    const snap = window.Emulator && Emulator.snapshotTilemap();
-    const chr = chrData();
-    if (!snap || !chr) return;
-    last = snap;
-    render(snap, chr);
-    stitch(snap, chr);
-  }, 400);
+  $("hideHud").addEventListener("change", refreshOverlay);
+  $("semanticOverlay").addEventListener("change", refreshOverlay);
+  $("mapZoom").addEventListener("change", displaySize);
+  $("tilemapAuto").addEventListener("change", capture);
+  $("resetStitched").addEventListener("click", () => { resetMap(); capture(); });
+  window.addEventListener("nes:frame", e => { if (!window.Emulator.running || e.detail % 12 === 0) capture(); });
+  window.addEventListener("nes:tab", e => { if (e.detail === "tilemap") capture(); });
+  window.addEventListener("nes:reset-research", e => {
+    hash = e.detail.hash; last = null; semantics = {};
+    try {
+      const stored = JSON.parse(localStorage.getItem("nes-extractor:semantics:" + hash) || "{}");
+      if (stored && typeof stored === "object" && !Array.isArray(stored)) semantics = stored;
+    } catch {}
+    canvas.getContext("2d").clearRect(0, 0, 512, 240);
+    $("tilemapInfo").textContent = "Текущая область видеопамяти.";
+    $("tilemapClick").textContent = "Клик по тайлу — назначение класса. Это гипотеза.";
+    note.disabled = true; resetMap(); showCounts(); capture();
+  });
+  displaySize(); showCounts();
 })();

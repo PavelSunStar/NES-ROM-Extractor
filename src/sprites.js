@@ -4,48 +4,60 @@
 (() => {
   const library = document.getElementById("spritesLibrary");
   const info = document.getElementById("spritesInfo");
-  const seen = new Map(); // ключ раскладки -> карточка
-  const frames = []; // {canvas, label}
+  const seen = new Set();
+  const frames = [];
+  const $ = id => document.getElementById(id);
+  const note = document.querySelector('[data-note="spritePreviewInfo"]');
+  const LIMIT = 300;
   let current = -1, playing = null;
 
+  function stopAnimation() {
+    clearInterval(playing); playing = null;
+    $("playSprites").textContent = "▶ Анимация";
+  }
   function showFrame(i) {
-    if (!frames.length) return;
+    const preview = $("spritePreview");
+    for (const id of ["prevSprite", "nextSprite", "deleteSprite", "playSprites"]) $(id).disabled = !frames.length;
+    note.disabled = !frames.length;
+    if (!frames.length) {
+      current = -1; stopAnimation();
+      preview.width = 16; preview.height = 32;
+      preview.style.width = "48px";
+      $("spritePreviewInfo").textContent = "Пока пусто.";
+      return;
+    }
     current = (i + frames.length) % frames.length;
     const f = frames[current];
-    const preview = document.getElementById("spritePreview");
     preview.width = f.canvas.width; preview.height = f.canvas.height;
+    preview.style.width = Math.min(f.canvas.width * 4, 240) + "px";
     preview.getContext("2d").drawImage(f.canvas, 0, 0);
-    document.getElementById("spritePreviewInfo").textContent =
-      "кадр " + (current + 1) + " из " + frames.length + " · " + f.label;
-    library.querySelectorAll(".sprite-card").forEach((c, idx) =>
-      c.classList.toggle("selected", idx === current));
+    $("spritePreviewInfo").textContent = "Наблюдение " + (current + 1) + "/" + frames.length + " · " + f.label + " · кадр " + f.frame;
+    note.dataset.frame = f.frame;
+    library.querySelectorAll(".sprite-card").forEach((c, idx) => {
+      c.classList.toggle("selected", idx === current);
+      c.setAttribute("aria-pressed", String(idx === current));
+    });
   }
-  document.getElementById("prevSprite").addEventListener("click", () => showFrame(current - 1));
-  document.getElementById("nextSprite").addEventListener("click", () => showFrame(current + 1));
-  document.getElementById("deleteSprite").addEventListener("click", () => {
+  function clearLibrary() {
+    seen.clear(); frames.length = 0; library.replaceChildren();
+    info.textContent = "Библиотека очищена."; showFrame(0);
+  }
+  $("prevSprite").addEventListener("click", () => showFrame(current - 1));
+  $("nextSprite").addEventListener("click", () => showFrame(current + 1));
+  $("deleteSprite").addEventListener("click", () => {
     if (current < 0) return;
     const [removed] = frames.splice(current, 1);
-    for (const [key, card] of seen) if (card.querySelector("canvas") === removed.canvas) seen.delete(key);
-    library.children[current].remove();
-    [...library.children].forEach((card, idx) => {
-      card.onclick = () => showFrame(idx);
-    });
-    info.textContent = "в библиотеке: " + frames.length + " метаспрайтов";
-    if (frames.length) showFrame(Math.min(current, frames.length - 1));
-    else document.getElementById("spritePreviewInfo").textContent = "пока пусто";
+    seen.delete(removed.key); removed.card.remove();
+    info.textContent = "В библиотеке: " + frames.length;
+    showFrame(Math.max(0, Math.min(current, frames.length - 1)));
   });
-  document.getElementById("playSprites").addEventListener("click", (e) => {
-    if (playing) { clearInterval(playing); playing = null; e.target.textContent = "▶ Анимация"; }
-    else { playing = setInterval(() => showFrame(current + 1), 180); e.target.textContent = "⏸ Стоп"; }
+  $("playSprites").addEventListener("click", () => {
+    if (playing) stopAnimation();
+    else if (frames.length) {
+      playing = setInterval(() => showFrame(current + 1), 180);
+      $("playSprites").textContent = "⏸ Стоп";
+    }
   });
-
-  function chrData() {
-    const bytes = window.Emulator && Emulator.romBytes;
-    if (!bytes) return null;
-    const prg = bytes[4] * 16384, chrSize = bytes[5] * 8192;
-    const trainer = (bytes[6] & 0x04) ? 512 : 0;
-    return bytes.subarray(16 + trainer + prg, 16 + trainer + prg + chrSize);
-  }
 
   function visibleSprites(snap) {
     const h = snap.spriteSize ? 16 : 8;
@@ -53,7 +65,7 @@
     for (let i = 0; i < 64; i++) {
       const y = snap.oam[i * 4], tile = snap.oam[i * 4 + 1];
       const attr = snap.oam[i * 4 + 2], x = snap.oam[i * 4 + 3];
-      if (y >= 232) continue; // спрятанный спрайт
+      if (y >= 239) continue; // спрятанный спрайт
       out.push({ slot: i, x, y: y + 1, tile, attr, h });
     }
     return out;
@@ -99,24 +111,24 @@
           const rgb = ((c & 0xFF) << 16) | (c & 0xFF00) | ((c >> 16) & 0xFF);
           ctx.fillStyle = "#" + rgb.toString(16).padStart(6, "0");
           const dx = ox + (flipX ? 7 - x : x);
-          const dy = oy + t.dy + (flipY ? (piece.h - 1 - (t.dy + y)) : y) - (flipY ? t.dy : 0);
-          ctx.fillRect(dx, flipY ? oy + (piece.h - 1 - (t.dy + y)) : dy, 1, 1);
+          const dy = oy + (flipY ? piece.h - 1 - (t.dy + y) : t.dy + y);
+          ctx.fillRect(dx, dy, 1, 1);
         }
       }
     }
   }
 
-  function capture() {
+  function capture(auto = false) {
     const snap = window.Emulator && Emulator.snapshotSprites();
-    const chr = chrData();
-    if (!snap || !chr) return;
+    if (!snap) return;
+    const chr = snap.chr;
     let groups = groupSprites(visibleSprites(snap));
     const focus = document.getElementById("focusMode").value;
     if (focus === "mario") {
-      // Mario живёт в слотах OAM 1–8
+      // Необязательный фильтр по начальному слоту OAM.
       groups = groups.filter((g) => Math.min(...g.map((p) => p.slot)) === 1 && g.length > 1).slice(0, 1);
     } else if (focus === "enemies") {
-      // Враги и предметы — слоты от 9 и дальше
+      // Необязательный фильтр по слотам, без предположения о типах объектов.
       groups = groups.filter((g) => Math.min(...g.map((p) => p.slot)) >= 9 && g.length > 1);
     }
     let added = 0;
@@ -125,9 +137,16 @@
       const minY = Math.min(...group.map((g) => g.y));
       const w = Math.max(...group.map((g) => g.x)) - minX + 8;
       const h = Math.max(...group.map((g) => g.y + g.h)) - minY;
-      const key = group
-        .map((g) => [g.x - minX, g.y - minY, g.tile, g.attr & 0xC3].join(","))
-        .sort().join(";");
+      if (frames.length >= LIMIT) break;
+      // Preserve actual image data, not just OAM tile IDs (banks and palettes may change).
+      const key = group.map(g => {
+        const bank = snap.spriteSize ? g.tile & 1 : snap.spPatternTable;
+        const tile = snap.spriteSize ? g.tile & 0xFE : g.tile;
+        const off = bank * 4096 + tile * 16;
+        const pal = 16 + (g.attr & 3) * 4;
+        return [g.x - minX, g.y - minY, g.h, g.attr & 0xE3,
+          ...chr.slice(off, off + (g.h === 16 ? 32 : 16)), ...snap.palColors.slice(pal, pal + 4)].join(",");
+      }).join(";");
       if (seen.has(key)) continue;
       const scale = 3;
       const canvas = document.createElement("canvas");
@@ -140,24 +159,25 @@
       const cap = document.createElement("figcaption");
       cap.textContent = w + "×" + h + " · кусочков: " + group.length + " · слоты " + Math.min(...group.map((g) => g.slot)) + "–" + Math.max(...group.map((g) => g.slot));
       card.append(canvas, cap);
-      const idx = frames.length;
-      card.addEventListener("click", () => showFrame(idx));
-      library.append(card);
-      seen.set(key, card);
-      frames.push({ canvas, label: cap.textContent });
-      showFrame(idx);
+      const frame = { canvas, card, key, label: cap.textContent, frame: snap.frame };
+      card.tabIndex = 0; card.setAttribute("role", "button");
+      const choose = () => showFrame(frames.indexOf(frame));
+      card.addEventListener("click", choose);
+      card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); } });
+      library.append(card); seen.add(key); frames.push(frame);
+      if (current < 0 || !auto) showFrame(frames.length - 1);
       added++;
     }
-    info.textContent = "в библиотеке: " + seen.size + " метаспрайтов" +
-      (added ? " (+" + added + " новых)" : "");
+    info.textContent = "В библиотеке: " + seen.size + " / " + LIMIT +
+      (added ? " (+" + added + " новых)" : "") + (frames.length >= LIMIT ? " · лимит; очисти или удали кадры" : "");
   }
 
-  document.getElementById("captureSprites").addEventListener("click", capture);
-  document.getElementById("clearSprites").addEventListener("click", () => {
-    seen.clear(); frames.length = 0; current = -1; library.innerHTML = ""; info.textContent = "библиотека очищена"; document.getElementById("spritePreviewInfo").textContent = "пока пусто";
+  $("captureSprites").addEventListener("click", () => capture(false));
+  $("clearSprites").addEventListener("click", clearLibrary);
+  window.addEventListener("nes:reset-research", clearLibrary);
+  window.addEventListener("nes:frame", e => {
+    if ($("autoSprites").checked && !$("tab-sprites").hidden && (!window.Emulator.running || e.detail % 4 === 0)) capture(true);
   });
-  setInterval(() => {
-    if (document.getElementById("autoSprites").checked &&
-        !document.getElementById("tab-sprites").hidden) capture();
-  }, 700);
+  window.addEventListener("nes:tab", e => { if (e.detail === "sprites" && $("autoSprites").checked) capture(true); });
+  showFrame(0);
 })();

@@ -3,3 +3,7 @@
 *.nsf
 roms/
 exports/
+node_modules/
+.test/
+playwright-report/
+test-results/
