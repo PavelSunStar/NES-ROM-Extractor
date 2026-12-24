@@ -112,9 +112,8 @@
 
     // Растим холст с запасом и перерисовываем всё только при росте
     let redrawAll = false;
-    if (maxCol + 1 > stitchedCapacity) {
-      while (stitchedCapacity < maxCol + 1) stitchedCapacity *= 2;
-      stitched.width = stitchedCapacity * 8;
+    if (stitched.width !== (maxCol + 1) * 8) {
+      stitched.width = (maxCol + 1) * 8;
       redrawAll = true;
     }
     stitched.style.width = "100%";
