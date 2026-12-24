@@ -1,24 +1,54 @@
 # NES ROM Extractor
 
-Extract graphics, maps, logic and sound from a NES ROM and rebuild the game
-natively for ESP32-S3 — no emulator, no ROM in the final build.
+Browser laboratory for analyzing NES ROMs and documenting resources and game
+behavior for a future native ESP32-S3 workflow. Use ROMs and assets you own or
+have permission to analyze. No ROMs are included or uploaded by the app.
 
-Browser laboratory, no installation: open `index.html` or the GitHub Pages
-version. ROM files are opened locally and never uploaded. ROM files are
-never committed to this repository.
+## Run
 
-## Pipeline
+Open the GitHub Pages version, or serve this directory:
 
-1. **ROM** — metadata, SHA-256, mapper.
-2. **Sessions** — recorded input scenarios, RAM/OAM/PPU/APU per frame, A/B and NONE comparison.
-3. **Resources** — CHR, metasprites, maps, palettes, sound as events.
-4. **Semantics** — named variables, logic rules, hypotheses with evidence.
-5. **Clone** — deterministic JS preview compared against the original.
-6. **Export** — readable C++ for ESP32-S3 (VGA_esp32s3), memory/frame budget, loss report.
+```sh
+python3 -m http.server 8000
+```
 
-## Status
+Then open http://localhost:8000. JSNES 3.1.0 loads from unpkg; the app needs an
+internet connection for that dependency. ROM files are processed locally and
+may be remembered in IndexedDB. You can turn off remembering in the ROM tab.
 
-Design prototype of the main screen. ROM loading and iNES header parsing are
-real; sessions and the game screen are demonstrational.
+## Current functionality
 
-Authors: Pavel (author, final decisions) and Muse (research, design, checks).
+- ROM: iNES metadata, length validation, SHA-256, mapper, mirroring.
+- Emulator: playback, pause, one-frame advance, reset, keyboard and touch controls.
+- CHR: currently mapped PPU patterns (including CHR RAM/bank changes).
+- Sprites: heuristic OAM grouping and deduplicated observations with captured frame numbers.
+- Tilemap: horizontal nametable visualization and stitched observed columns; manual
+  visual-class tagging per ROM. This is not a full level parser.
+- RAM: compare two manually captured 2 KB internal RAM snapshots.
+- Review: record resource/logic hypotheses, attach observations, confirm, reject,
+  edit, reopen; notes are stored per ROM SHA-256 and downloadable as JSON.
+
+## Limitations
+
+This is a research prototype, not an automatic converter. Sprite grouping and
+semantic tags are hypotheses, and the map tool is currently designed for
+horizontal scrolling. Full deterministic replay, static code inference, audio
+event analysis, native clone comparison and C++ export for ESP32-S3 are not
+implemented. Cartridge support depends on JSNES; NES 2.0 headers are currently
+rejected explicitly.
+
+Original authors: Pavel (author, final decisions) and Muse (research, design, checks).
+
+## Smoke test (optional)
+
+The application itself needs no build or installation. To run the automated
+browser smoke test with the real JSNES package and a synthetic NROM program
+(no commercial ROM or assets):
+
+```sh
+npm install --no-save playwright jsnes@3.1.0
+npx playwright install chromium
+node tests/smoke.cjs
+```
+
+Set `SCREENSHOT_DIR` to an optional directory for desktop and mobile captures.
